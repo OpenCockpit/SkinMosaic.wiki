@@ -20,7 +20,7 @@ screen:
     - xmlinc:
         file: "screenpart_TitleBar.ymlinc"
     - widget:
-        font: "$FR_verysmall"
+        font: "$caption_font"
         halign: "right"
         name: "day_selector"
         position: "1490,15"
@@ -76,7 +76,7 @@ screen:
 
      # day selector
     - widget:
-        font: "$FR_verysmall"
+        font: "$caption_font"
         halign: "right"
         name: "day_selector"
         position: "1490,15"
