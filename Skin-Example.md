@@ -6,7 +6,7 @@ The following ZAML & YAML screen sources describe this screen:
 
 ## ZAML skin definition
 
-Note: The ZAML description uses for loops to define 2 x 6 repeating widgets.
+Note: The ZAML description uses for-loops to define 2 x 6 repeating widgets.
 
 ```yaml
 screen:
