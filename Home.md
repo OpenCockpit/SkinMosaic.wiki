@@ -1,4 +1,4 @@
-# SkinForge - Next generation Enigma2 skin design with ZAML/YAML language
+# SkinForge - Next generation Enigma2 skin design with 3-tier high level skin design language
 
 An enigma2 skin is natively just a flat XML file: no includes, no macros, no relative positioning, no variables, no reuse. If you maintain more than one plugin and want a consistent look — or want to change a button style in one place instead of in every `skin.xml` that copy-pasted it — you're stuck hand-editing pixel coordinates in N files at once.
 
