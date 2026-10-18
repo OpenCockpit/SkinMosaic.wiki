@@ -34,7 +34,33 @@
   ```
 
   centers that include horizontally, whatever width its content actually adds up to. The name is fixed, not per-file, so each `<xmlinc>` overwrites it — only reliable for the include that was *just* processed (this one, on its own `position=`, or the very next thing after it), not an earlier sibling.
-- **Global variables** — `<global name="x" value="y"/>` defines `$x`; `<screen size="w,h" .../>` implicitly defines `$screen_width`/`$screen_height` for the whole file. `$vars` don't need to be their own token — `picon$index` substitutes just the `$index` part, so variables can be embedded in literals.
+- **Frames** — a file whose root `<screen>` has `frame="true"` is a frame: a window drawn on the screen. An include of it can say `position="center"` (or `center,N` / `N,center`): the compiler centres the include's bounding box (`$child_width`/`$child_height`) on the screen. The origin of the frame placed by an include is remembered, and everything else in the screen that places it (widgets, labels, includes of ordinary parts) is positioned *relative to that origin*, so a screen never repeats the frame's offset in its own coordinates:
+
+  ```
+  <screen name="CronTimers" position="fill">
+    <xmlinc file="screenpart_Screen_Menu1.xmlinc" position="center"/>   <!-- the frame, centred -->
+    <widget name="list" position="26,137" size="1130,405"/>            <!-- relative to the frame -->
+  ```
+
+  This also works through other screens: a screen that includes a screen that places a frame (an alias, with its own extra widgets) gets the same origin, and includes it at `0,0`. A frame can also be put at a fixed position (`position="252,111"`); the content follows it. An element that really belongs to the screen, not to the frame (it lies outside it), says `origin="screen"`: its position is then used as written, and the attribute is removed from the output. Without any frame in the screen nothing changes.
+- **Screen families** — screens that differ only in their name (and title) share one body instead of one file each. In `skin.yml`: `screenfamily` with the screen attributes they have in common, `body` (a part or screen, included at `bodyPosition`, default `0,0`) and one `screen` per member:
+
+  ```
+  - screenfamily:
+      backgroundColor: "md_transparent"
+      body: "screenpart_ConfigScreenTemplate.ymlinc"
+      flags: "wfNoBorder"
+      position: "fill"
+      children:
+        - screen:
+            name: "Setup"
+            title: "Setup"
+        - screen:
+            name: "ScanSetup"
+  ```
+
+  Each member is compiled to a complete `<screen>` (attributes merged and sorted, body included), exactly as if it had a file of its own.
+- **Global variables** — `<global name="x" value="y"/>` defines `$x`; `<screen size="w,h" .../>` implicitly defines `$screen_width`/`$screen_height` for the whole file; a screen without a size (`position="fill"`) gets the skin's `<resolution xres yres>`. A screen's own `position=` is resolved against that output size, not against its own `size=`. `$screen_center` is the centre along the axis it is written on: in an `x,y` pair the first one is `$screen_width/2`, the second `$screen_height/2` (`position="$screen_center-300,45"`). These replace the `e` (end) and `c` (centre) anchors, and the `center` keyword is `$screen_center-<half the element's size, rounded up>` (what enigma2 computes: `(parent - size) // 2`), so the position stays a plain number that includes can offset. `$vars` don't need to be their own token — `picon$index` substitutes just the `$index` part, so variables can be embedded in literals.
 - **Colors, checked at compile time** — any `...Color="name"` attribute is validated against colors declared via `<color name="x" value="y"/>` (normally collected from a shared `colors.xmlinc`)
 - **Per-tag defaults** — `<default tag="widget" zPosition="1" transparent="1" .../>` (normally collected from a shared `screenpart_defaults.xmlinc`, the same way colors are) fills in any attribute a `widget` element doesn't set itself; an attribute the element *does* set always wins. This is for a uniform look across plugins — change a value in one shared file instead of on every widget in every screen. `tag` can optionally be narrowed to one `render` variant, e.g. `<default tag="widget[render=Label]" font="$md_title_medium_emphasized"/>` only fills widgets whose own `render="Label"` — since a plain `tag="widget"` block otherwise applies to every widget regardless of what it renders (Label, Pixmap, ProgressBar, ...). A render-specific block and a plain `tag="widget"` block can coexist: for a given attribute, the render-specific one wins if it sets that attribute, the plain one fills anything still unset, and the element's own attributes always win over both. Defaults are matched by tag name (plus optional `render`) only — no per-screen targeting — and, like colors, only take effect once the file declaring them has actually been reached via an `<xmlinc>` include — conventionally near the top of `skin.yml`/`skin.xml`, alongside `colors`/`fonts`. A `<default>` element itself never appears in the compiled output.
 - **Formula evaluation** — `eval(...)` runs the enclosed expression as real arithmetic, so positions and sizes can be computed instead of hand-calculated: `eval(($width-100)/2)` centers a 100px-wide element. Division is automatically treated as integer (floor) division since pixel coordinates can't be fractional; if a formula still produces a float (e.g. from a scaling ratio) the result is rounded to the nearest pixel rather than truncated.
