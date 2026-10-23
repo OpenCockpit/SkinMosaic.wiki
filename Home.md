@@ -33,6 +33,6 @@ flowchart TD
 | [Getting started](Getting-Started) | Installation, the `zmlcompile` command and how `.xmlinc` files are generated on demand |
 | [ZAML & YAML skin example](Skin-Example) | One complete screen in ZAML and YAML, and the layout graphic generated during compile |
 | [Authoring in YAML](Authoring-in-YAML) | The YAML dialect: tools, mapping from XML, the `<convert>` template notation and formatting conventions |
-| [Authoring in ZAML](Authoring-in-ZAML) | The `for` loop and the `zmlcompile` command |
+| [Authoring in ZAML](Authoring-in-ZAML) | The `for`-loop and the `zmlcompile` command |
 | [The XML+ compiler](XML-Plus-Compiler) | `xmlinc`: includes, `$vars`, relative positioning, colors, defaults, formulas and checks |
 | [Other tools](Other-Tools) | `xmlscale`, `xmlmerge`, `xmlpretty`, `xmlsplit`, `svgscale`, `svgscaledir` |
