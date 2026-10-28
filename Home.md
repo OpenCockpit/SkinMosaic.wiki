@@ -32,7 +32,7 @@ flowchart TD
 |---|---|
 | [Getting started](Getting-Started) | Installation, the `zmlcompile` command and how `.xmlinc` files are generated on demand |
 | [ZAML & YAML skin example](Skin-Example) | One complete screen in ZAML and YAML, and the layout graphic generated during compile |
-| [Skin design guide](Skin-Design-Guide) | How to structure a screen (frame, header, body, footer), the frame variables, writing a body with `$width`/`$height`, dialogs, the output resolution, checking a layout with the SVG tools |
+| [Skin design guide](Skin-Design-Guide) | How to structure a screen (frame, header, body, footer), the frame variables, writing a body with `$width`/`$height`, dialogs, the output resolution, checking a layout and changing a skin with the SVG tools |
 | [Authoring in YAML](Authoring-in-YAML) | The YAML dialect: tools, mapping from XML, the `<convert>` template notation and formatting conventions |
 | [Authoring in ZAML](Authoring-in-ZAML) | The `for`-loop and the `zmlcompile` command |
 | [The XML+ compiler](XML-Plus-Compiler) | `xmlinc`: includes, `$vars`, relative positioning, colors, defaults, formulas and checks |

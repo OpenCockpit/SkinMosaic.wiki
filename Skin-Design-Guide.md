@@ -217,6 +217,61 @@ What to look for: the body must lie in the body rectangle; the elements of a bod
 
 A refactoring of a skin must not change what is drawn, except where it is meant to. Compile the skin before and after and compare the two `skin.xml`: an identical file proves nothing moved, a difference is the list of what did. Compare the *compiled* geometry, not the sources: the same element has different source text before and after (`$width` for `1696`) and the same numbers if the design did not change.
 
+## Changing a skin with the SVGs
+
+The SVG of a screen is more than a picture: every box knows which line of which source it was drawn from, and the picture is made in seconds, from the sources, without a box. That is what makes the SVGs the tool for *changing* a skin. This is how they are used.
+
+### 1. Find the line to change
+
+![The About screen drawn by zml2svg](Skin-About.svg)
+
+*`zml2svg screen_About.ymlinc`. The legend in the header names the files, the id on a box says which one it came from and the line in it.*
+
+The big box in the picture is `#5:1 AboutScrollLabel`: line 1 of file 5, which the legend says is `screenpart_AboutBody.ymlinc`. The pager is `#5:12`. You do not search the skin for the widget: open that file at that line (`Ctrl+G` in most editors). The tooltip of a box shows the same `file:line` and the compiled element with its attributes as numbers, so you also see what your formula `$width,726` came out as.
+
+The ids tell you *whose* element you are looking at, too: `#1`...`#4` are the parts of the frame (`screenpart_WindowBase`, `...ButtonsBarTemplate`, `...Clock`, `...WindowChrome`). If a box of the frame is wrong, it is wrong in all screens: change the frame (`Common`, `frames.ymlinc`), not the screen.
+
+### 2. Try a change and look at it
+
+Edit, draw again, compare. The tool resolves the includes and the `$variables` the way the real build does and converts YAML and ZAML on the fly, so a change to a body is visible a few seconds later, in the whole screen, in its frame.
+
+In the picture the label stops about 40 px above the pager. Change the body:
+
+```yaml
+- widget:
+    name: "AboutScrollLabel"
+    position: "0,0"
+    size: "$width,$height-30"      # was: "$width,726"
+```
+
+draw again, and the box now ends just above the pager, whatever the size of the window is. Because the picture is made of the sources, a wrong guess costs nothing and there is nothing to deploy.
+
+### 3. Draw a body at the size it will get
+
+A body or a part has no window around it, but it can be drawn on its own, on a canvas of the size the frame will give it:
+
+```
+zml2svg screenpart_AboutBody.ymlinc --size 1670x790      # the body rectangle of Window_Large
+```
+
+`--size` is `$width`/`$height` of the part. Boxes that leave the canvas, or that do not reach the edge they should be anchored to, are visible at once. Do the same with `--size` of the next smaller frame to see whether the body still holds, or use it to draw a part (`screenpart_PrimeCell.ymlinc --size 310x300`) at the size of the cell it is used in.
+
+### 4. Review a change that touches many screens
+
+Change a padding in `frames.ymlinc` or a size in a shared part, and redraw some of the screens that use it: the boxes follow, and an overlap or a box that now sticks out is easy to see. For the whole skin, `gitupdateskin <domain> 1` (the full build, with SVGs) writes the SVG of every source next to it; a part that needs variables from the screen that includes it is skipped, it is drawn with that screen. An SVG is text, one line per box with its `x`, `y`, `width` and `height`, so the **diff of the regenerated SVGs shows which boxes moved, and by how much**, in every screen, without opening one: a change that should affect only the bodies of the `Wide` screens does not show up in the others.
+
+### 5. Move the boxes by hand
+
+When you do not know the numbers, open the SVG in a vector editor (Inkscape), move and resize the boxes and save: `svg2xml` writes the changed `position`/`size` as XML+ (see *Edit it* above). The SVG knows the numbers, not the design: take them over by hand as `$width`/`$height` expressions, anchored to the edge the box belongs to, not as the pixels you happened to drop it at.
+
+### What an SVG does not show
+
+- Only the first-level elements of a screen (after the includes are resolved) are boxes. What a widget contains, such as the cells of a list in its `<convert>`, is not drawn.
+- It is geometry, not rendering: no fonts, pixmaps or corner radii. The colour of a box is the `backgroundColor` of the element, or one of a palette.
+- Font metrics (`w`, `h` in a coordinate) are not known offline and count as 0.
+- Only YAML and ZAML sources have ids; an element that comes from a hand-written XML+ file is a box without one.
+- The checks of the real build (font heights, colours, unknown variables) belong to the compile; the SVG tools report an unknown `$variable` only where it makes a box wrong, in a `position` or a `size`.
+
 ## Pitfalls
 
 - **A typo in an attribute name is not an error.** `pposition="135,160"` compiled and ran, with a widget at `0,0`. A compiled skin of widgets without a `position` is worth a look.
