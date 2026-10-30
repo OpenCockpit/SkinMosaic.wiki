@@ -19,7 +19,6 @@ The latter three (XML+, YAML, ZAML) share the same compiler and the same `Common
 flowchart TD
     ZML[".zml / .zmlinc<br/>ZAML source"] -->|zml2ymldomain| YML
     YML[".yml / .ymlinc<br/>YAML source"] -->|"yml2xmldomain (.yml only)"| XMLP
-    YML -.->|"on demand, temp .xmlinc"| FLAT
     HAND["hand-written XML+"] -.-> XMLP
     XMLP[".xml / .xmlinc<br/>XML+ source"] -->|"xmlprettydomain, then xmlinc"| FLAT
     COMMON[("Common/<br/>shared building blocks")] -.->|resolved by xmlinc| FLAT

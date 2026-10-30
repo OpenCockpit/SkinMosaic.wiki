@@ -13,9 +13,9 @@
   <!-- canvas -->
   <rect width="1140" height="590" rx="10" fill="#f6f8fa"/>
   <text x="24" y="36" font-size="22" font-weight="700" fill="#1f2328">Anatomy of a screen</text>
-  <text x="24" y="56" font-size="13" fill="#59636e">drawn for Window_Large (1728 &#215; 992) at 40 %</text>
+  <text x="24" y="56" font-size="13" fill="#59636e">drawn for the large window (1728 &#215; 992) at 40 %</text>
 
-  <!-- the window: Window_Large at 40 % -->
+  <!-- the window: large frame at 40 % -->
   <rect x="120" y="64" width="691" height="397" rx="6" fill="#2c2c2c" stroke="#161616" filter="url(#shadow)"/>
   <rect x="121" y="89" width="690" height="339" rx="5" fill="#121212"/>
 
@@ -123,7 +123,7 @@
 
   <!-- legend and caption -->
   <rect x="24" y="519" width="14" height="14" rx="3" fill="#a8c7fa"/>
-  <text x="46" y="531" font-size="13" fill="#1f2328"><tspan font-weight="700">Frame</tspan> &#8211; screenpart_Window_&lt;f&gt;.ymlinc (Common): draws the window, the header and the footer</text>
+  <text x="46" y="531" font-size="13" fill="#1f2328"><tspan font-weight="700">Frame</tspan> &#8211; screenpart_Window.ymlinc (Common): draws the window, the header and the footer</text>
   <rect x="24" y="543" width="14" height="14" rx="3" fill="#81c995"/>
   <text x="46" y="555" font-size="13" fill="#1f2328"><tspan font-weight="700">Screen</tspan> &#8211; your files: screen_&lt;Name&gt;.ymlinc (frame + body include) and screenpart_&lt;Name&gt;Body.ymlinc</text>
   <text x="24" y="578" font-size="12" fill="#59636e">&#60;f&#62; = small, medium, wide, large or full. The paddings and sizes are variables of frames.ymlinc, so one number changes every screen of a frame.</text>
