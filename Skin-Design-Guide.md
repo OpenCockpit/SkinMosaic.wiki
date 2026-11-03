@@ -61,18 +61,17 @@ Everything that is not content stays in the screen next to the two includes: the
 
 ## The frames
 
-There is one frame file in the shared `Common` directory: `screenpart_Window.ymlinc`. It draws the window (the outer and inner surface, the header with title, path and clock from `screenpart_WindowHeader.ymlinc`, and the buttons bar) in the `size=` of the include that places it, so *small*, *medium*, *wide*, *large*, *full* and *dialog* are not files of their own but sizes. A widget of your own in the header band (next to the title) needs a `zPosition` above 20, as the header covers everything below it, and has to stay clear of the clock, which takes the right 140 pixels. The sizes and body rectangles are the global variables of `frames.ymlinc`, for a 1920x1080 output:
+There is one frame file in the shared `Common` directory: `screenpart_Window.ymlinc`. It draws the window (the outer and inner surface, the header with title, path and clock from `screenpart_WindowHeader.ymlinc`, and the buttons bar) in the `size=` of the include that places it, so *small*, *medium*, *large*, *full* and *dialog* are not files of their own but sizes. A widget of your own in the header band (next to the title) needs a `zPosition` above 20, as the header covers everything below it, and has to stay clear of the clock, which takes the right 140 pixels. The sizes and body rectangles are the global variables of `frames.ymlinc`, for a 1920x1080 output:
 
 | Frame | File | Window (`size=`) | Padding x / top / bottom | Body: x, y, width, height |
 |---|---|---|---|---|
 | small | `Window` | `$window_small_width,$window_small_height` = 932 x 825 | 19 / 24 / 5 | 21, 86, 890 x 652 |
 | medium | `Window` | `$window_medium_width,$window_medium_height` = 1180 x 858 | 24 / 30 / 20 | 26, 92, 1128 x 664 |
-| wide | `Window` | `$window_wide_width,$window_wide_height` = 1416 x 858 | 24 / 30 / 20 | 26, 92, 1364 x 664 |
 | large | `Window` | `$window_large_width,$window_large_height` = 1728 x 992 | 27 / 34 / 24 | 29, 96, 1670 x 790 |
 | full | `Window` | `$window_full_width,$window_full_height` = 1912 x 1091, which draws a 1912 x 1071 window (the output minus 8 and 9) | 24 / 24 / 14 | 26, 86, 1860 x 909 |
 | dialog | `Window` | `$dialog_width,$dialog_height`, given by the screen | 14 / 12 / 12 | see *Dialogs* |
 
-The variables for a frame `<f>` (`small`, `medium`, `wide`, `large`, `full`, and `dialog` without the size and the two body sizes) are:
+The variables for a frame `<f>` (`small`, `medium`, `large`, `full`, and `dialog` without the size and the two body sizes) are:
 
 | Variable | Meaning |
 |---|---|
@@ -84,7 +83,7 @@ The variables for a frame `<f>` (`small`, `medium`, `wide`, `large`, `full`, and
 
 The body rectangle is the *surface* of the window (the area between the header and the footer, inset by `$window_surface_x` = 2 on both sides, `$window_surface_trim` = 144 shorter than the window, starting below the header, `$window_header_height` = 62) inset by the padding. Change a padding and the body of every screen with that frame follows; change a window size and the bodies follow that. No screen contains a number that belongs to the frame.
 
-In the Cockpit skins the frames are used like this: a list or a form is a `Medium` or `Large` window, a text or info screen with two panes a `Wide` one, a context menu a `Small` one, a screen that needs the whole display (movie and media lists, EPG grids, galleries) a `Full` one, and a popup with a progress bar a dialog. The choice follows the content; a screen does not draw a bigger window of its own.
+In the Cockpit skins the frames are used like this: a list or a form is a `Medium` or `Large` window, a text or info screen with two panes a `Large` one, a context menu a `Small` one, a screen that needs the whole display (movie and media lists, EPG grids, galleries) a `Full` one, and a popup with a progress bar a dialog. The choice follows the content; a screen does not draw a bigger window of its own.
 
 ## Writing a body
 
@@ -147,9 +146,9 @@ A dialog is a window the screen sizes itself, with `dialog_width` and `dialog_he
 
 `$window_dialog_body_x`/`_y` are 16 and 74, the trims 32 and 168, from the paddings `$window_dialog_padding_x`/`_top`/`_bottom` (14 / 12 / 12), controlled like the other frames. The dialog itself is placed by the screen (`position="510,365"` above), like any other include.
 
-## Templates and families
+## Shared window parts and families
 
-- **A template** (`screenpart_ConfigScreenTemplate`) is a frame plus a body: the template includes the frame and its own body. A screen that includes the template gets the frame origin, and puts what it adds in a body of its own, at the same body rectangle, so that its widgets and the template's line up.
+- **A part that includes a frame** (`screenpart_ConfigScreen`) is a frame plus a body: it includes the frame and its own body. A screen that includes this part gets the frame origin, and puts what it adds in a body of its own, at the same body rectangle, so that its widgets and the part's line up. It is a part like any other (there is no separate kind of file for it), named for what it is.
 - **A family** (`screenfamily`, see the compiler page) is for screens that differ only in name and title: one body, several screens.
 - **ZAML bodies** are written in ZAML as well: the body of a screen with a loop is a `.zmlinc` (`screenpart_<Screen>Body.zmlinc`), the generated `.ymlinc` is not edited. A six-column screen:
 
@@ -237,7 +236,7 @@ The SVG of a screen is more than a picture: every box knows which line of which 
 
 The big box in the picture is `#5:1 AboutScrollLabel`: line 1 of file 5, which the legend says is `screenpart_AboutBody.ymlinc`. The pager is `#5:12`. You do not search the skin for the widget: open that file at that line (`Ctrl+G` in most editors). The tooltip of a box shows the same `file:line` and the compiled element with its attributes as numbers, so you also see what your formula `$width,726` came out as.
 
-The ids tell you *whose* element you are looking at, too: `#1`...`#4` are the parts of the frame (`screenpart_WindowBase`, `...ButtonsBarTemplate`, `...Clock`, `...WindowChrome`). If a box of the frame is wrong, it is wrong in all screens: change the frame (`Common`, `frames.ymlinc`), not the screen.
+The ids tell you *whose* element you are looking at, too: `#1`...`#4` are the parts of the frame (`screenpart_WindowBase`, `...ButtonsBar`, `...Clock`, `...WindowChrome`). If a box of the frame is wrong, it is wrong in all screens: change the frame (`Common`, `frames.ymlinc`), not the screen.
 
 ### 2. Try a change and look at it
 
@@ -266,7 +265,7 @@ zml2svg screenpart_AboutBody.ymlinc --size 1670x790      # the body rectangle of
 
 ### 4. Review a change that touches many screens
 
-Change a padding in `frames.ymlinc` or a size in a shared part, and redraw some of the screens that use it: the boxes follow, and an overlap or a box that now sticks out is easy to see. For the whole skin, `gitupdateskin <domain> 1` (the full build, with SVGs) writes the SVG of every source next to it; a part that needs variables from the screen that includes it is skipped, it is drawn with that screen. An SVG is text, one line per box with its `x`, `y`, `width` and `height`, so the **diff of the regenerated SVGs shows which boxes moved, and by how much**, in every screen, without opening one: a change that should affect only the bodies of the `Wide` screens does not show up in the others.
+Change a padding in `frames.ymlinc` or a size in a shared part, and redraw some of the screens that use it: the boxes follow, and an overlap or a box that now sticks out is easy to see. For the whole skin, `gitupdateskin <domain> 1` (the full build, with SVGs) writes the SVG of every source next to it; a part that needs variables from the screen that includes it is skipped, it is drawn with that screen. An SVG is text, one line per box with its `x`, `y`, `width` and `height`, so the **diff of the regenerated SVGs shows which boxes moved, and by how much**, in every screen, without opening one: a change that should affect only the bodies of the `Large` screens does not show up in the others.
 
 ### 5. Move the boxes by hand
 
@@ -284,7 +283,7 @@ When you do not know the numbers, open the SVG in a vector editor (Inkscape), mo
 
 - **A typo in an attribute name is not an error.** `pposition="135,160"` compiled and ran, with a widget at `0,0`. A compiled skin of widgets without a `position` is worth a look.
 - **A widget taller than its window** spills over the footer; one wider than the window is cut by the display. The body check above finds them.
-- **A list whose height is not a multiple of its `itemHeight`** shows whole rows only and leaves the rest as a blank strip at the bottom (a list of 635 pixels with 45 pixel rows shows 14 rows and 5 pixels of nothing). The opposite is worse: a list of 703 pixels with 141 pixel rows clips the fifth row. Write the height as rows times the row height: the standard rows are `$list_item_height` (45) and `$list_item_height_compact` (38), globals of `lists.ymlinc`, so `size="$width,13*$list_item_height"` is 13 rows and a change of the row height cannot leave a half row. Where the list fills the body, make the height a whole number of rows: `size="$width,eval(($height-206)/140*140)"`. The same goes for a cell that has its own width and height in a `TemplatedMultiContent`-like convert (TVMagazineCockpit): derive them from the list (`width="eval($width/6)"`) instead of repeating the pixels of an older frame.
+- **A list whose height is not a multiple of its `itemHeight`** shows whole rows only and leaves the rest as a blank strip at the bottom (a list of 635 pixels with 45 pixel rows shows 14 rows and 5 pixels of nothing). The opposite is worse: a list of 703 pixels with 141 pixel rows clips the fifth row. Write the height as rows times the row height: the standard row is `$list_item_height` (45), a global of `lists.ymlinc`, so `size="$width,13*$list_item_height"` is 13 rows and a change of the row height cannot leave a half row. Where the list fills the body, make the height a whole number of rows: `size="$width,eval(($height-206)/140*140)"`. The same goes for a cell that has its own width and height in a `TemplatedMultiContent`-like convert (TVMagazineCockpit): derive them from the list (`width="eval($width/6)"`) instead of repeating the pixels of an older frame.
 - **Numbers that belong to the frame** (`96` as a top margin, `1696` as the width of the window) in a screen. They are the reason the same window looks different in two screens.
 - **A part without `$width`/`$height` included with a `size=`.** The size is ignored; the part is as big as it is.
 - **`$width` that is "whatever was left over"** from an earlier include. Pass `width=` or `size=` to every part that needs one.
