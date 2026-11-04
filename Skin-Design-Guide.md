@@ -149,7 +149,7 @@ A dialog is a window the screen sizes itself, with `dialog_width` and `dialog_he
 ## Shared window parts and families
 
 - **A part that includes a frame** (`screenpart_ConfigScreen`) is a frame plus a body: it includes the frame and its own body. A screen that includes this part gets the frame origin, and puts what it adds in a body of its own, at the same body rectangle, so that its widgets and the part's line up. It is a part like any other (there is no separate kind of file for it), named for what it is.
-- **A family** (`screenfamily`, see the compiler page) is for screens that differ only in name and title: one body, several screens.
+- **A family** (`screenfamily`, see the compiler page) is for screens that differ only in name and title: one body, several screens. A screen that is nothing but a frame and its own body is a member of the family of its frame (`screenpart_ScreenLarge`, `_Medium`, `_Small`, `_Full`: `content="screenpart_<Screen>Body"`), not a `screen_*` file of its own; a screen with anything of its own (a widget, an applet, another body position) keeps its file.
 - **ZAML bodies** are written in ZAML as well: the body of a screen with a loop is a `.zmlinc` (`screenpart_<Screen>Body.zmlinc`), the generated `.ymlinc` is not edited. A six-column screen:
 
   ```yaml

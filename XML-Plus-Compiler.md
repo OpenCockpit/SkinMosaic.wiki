@@ -60,6 +60,29 @@
   ```
 
   Each member is compiled to a complete `<screen>` (attributes merged and sorted, body included), exactly as if it had a file of its own.
+
+  A member can differ in more than its name: `content="part"` is not a screen attribute but the `$content` of the body, so a family can be a frame and a body that every member chooses for itself. The body is a screen file of its own that places the frame and then includes `$content` (a name without extension: the file name is looked up as for any include):
+
+  ```
+  # screenpart_ScreenLarge.ymlinc
+  screen:
+    name: "ScreenLarge"
+    children:
+      - xmlinc: {file: "screenpart_Window.ymlinc", position: "center", size: "$window_large_width,$window_large_height", window_inset_x: "$window_large_body_x"}
+      - xmlinc: {file: "$content", position: "$window_large_body_x,$window_large_body_y", size: "$window_large_body_width,$window_large_body_height"}
+
+  # skin.yml
+  - screenfamily:
+      backgroundColor: "md_transparent"
+      body: "screenpart_ScreenLarge.ymlinc"
+      flags: "wfNoBorder"
+      position: "fill"
+      children:
+        - screen: {name: "LogManager", content: "screenpart_LogManagerBody"}
+        - screen: {name: "TextBox", content: "screenpart_TextBoxBody", title: "Text"}
+  ```
+
+  This replaces one `screen_*` file per screen (a frame include and a body include) by one line in `skin.yml`.
 - **Local variables** — `<local name="x" value="y"/>` (YAML: `- local: {name: "x", value: "..."}`) defines `$x` for the rest of the file it is written in, and nothing else: not the files it includes, not the file that included it, and it is gone when the file is done. It shadows a global of the same name, and its value can use globals, earlier locals and formulas (`<local name="row" value="$window_medium_list_height/10"/>`). To hand a value to an included part, give it as an attribute of the `<xmlinc>`, the way a part receives `clock_font`.
 - **Global variables** — `<global name="x" value="y"/>` defines `$x`; `<screen size="w,h" .../>` implicitly defines `$screen_width`/`$screen_height` for the whole file; a screen without a size (`position="fill"`) gets the skin's `<resolution xres yres>`. The size of the output is also `$output_width`/`$output_height` (1920 and 1080 until a `<resolution>` is read): the window that fills the display is sized from them in `frames.ymlinc`, where no screen has been processed yet (see the [Skin design guide](Skin-Design-Guide#resolution-and-the-output)). A screen's own `position=` is resolved against that output size, not against its own `size=`. `$screen_center` is the centre along the axis it is written on: in an `x,y` pair the first one is `$screen_width/2`, the second `$screen_height/2` (`position="$screen_center-300,45"`). These replace the `e` (end) and `c` (centre) anchors, and the `center` keyword is `$screen_center-<half the element's size, rounded up>` (what enigma2 computes: `(parent - size) // 2`), so the position stays a plain number that includes can offset. `$vars` don't need to be their own token — `picon$index` substitutes just the `$index` part, so variables can be embedded in literals.
 - **Font heights, checked at compile time** — a widget with `font="Family;Size"` (or a font alias) and a `size` is warned about (`WARNING: screen=… widget=… size: 30 < font: 34`) if its height is less than one line of the font. A line is `Size × scale/100 × (ascender − descender + line gap) / unitsPerEm` high: the scale is the one the skin declares for the family in `fonts.xmlinc` (`<font name="Regular" filename="OpenSans-Regular.ttf" scale="89"/>`), the metrics are read from the font file (looked for in the skin directories and their `fonts` folders, `$SKINFORGE_FONTS`, enigma2's `data/fonts` and `/usr/share/fonts`; a built-in table of the common fonts if the file isn't found). A family the skin doesn't declare keeps the old per-family constants. Heights of 0 (sized by code) are not checked.
