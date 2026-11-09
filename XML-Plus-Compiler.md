@@ -132,3 +132,10 @@ xmlinc <source-file> <destination-file> <destination-dir> <common-dir>
 - `common-dir` — a shared directory of reusable `.xmlinc` building blocks (buttons, title bars, colors, ...) used across plugins
 
 `xmlcompile`/`ymlcompile` call this per skin variant as part of a full build; run it directly only when working on a single file in isolation.
+
+Two options are for maintaining the sources:
+
+- `--marks` makes every element of the converted `.ymlinc` carry an `_src="path:line"` that points back to its line.
+- `--redundant <file>` (with `--marks`) writes a report of which attributes the sources set that are exactly what the default widgets would fill in anyway: one line per source element and attribute, `path:line`, attribute, how often it was compiled, how often it was redundant. An attribute that is redundant in every compile can be deleted from the source without changing the compiled skin; run it for every skin that includes the part, as a part of Common is compiled into all of them. Attributes that a default depends on (the ones in an `if`) are never reported. The text must be the same as the text of the default, as `$vars` can mean something else in another skin.
+
+A default `resolution` for screens counts for the compiler as if the screen said it: `$screen_width`/`$screen_height` come from it, so a screen can leave `resolution` out.
