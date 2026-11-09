@@ -20,6 +20,40 @@ xml2yml <source .xml/.xmlinc file> <destination .yml/.ymlinc file>   # XML+ -> Y
   ```
   A single-root document (by far the common case) keeps the plain `tag: {...}` form unchanged.
 
+## Default widgets
+
+The defaults of the compiler (see [The XML+ compiler](XML-Plus-Compiler)) are written in YAML as a `defaults` block with one entry per kind of element, in the shape of that element. Its attributes are the defaults for every element of that kind; an `if` block holds the ones that apply only under a condition:
+
+```yaml
+- defaults:
+    children:
+      - widget:
+          zPosition: "1"                    # every widget
+          transparent: "1"
+          if itemCornerRadius:              # every widget that has an itemCornerRadius (any value)
+            scrollbarMode: "showNever"
+            valign: "center"
+          if render=Listbox:                # every widget with render="Listbox"
+            selectionFrame: "none"
+            if scrollbarMode=showOnDemand:  # nested: a Listbox that has this scrollbarMode
+              scrollbarWidth: "5"
+            else:                           # ... and one that has not (another value, or none)
+              scrollbarWidth: "0"
+          if not satPosLeft and valign!=top:    # not, !=, and
+            iconMargin: "30"
+      - screen:
+          if name:
+            flags: "wfNoBorder"
+```
+
+- `if <attribute>` - the element has that attribute, whatever its value (it does not have to). `if not <attribute>` - it does not.
+- `if <attribute>=<value>` - the element has that value. `if <attribute>!=<value>` - it has another value, or none; `not` in front of an `=` is the same thing.
+- `and` joins several conditions; all of them have to be met.
+- An `if` inside an `if` means both conditions (the same as `and`).
+- `else` applies when the `if` just before it does not. It is only for an `if` with a single condition (the opposite of "a and b" would need an "or": write `if not ...` blocks instead), and a block can have one `else`, as YAML keys are unique within a block - for more pairs in a row use `if not ...`.
+- The conditions are about what the element itself sets, not about what other defaults fill in.
+- `yml2xml` writes each `if` block as one flat default with the condition as its `if="..."`, which is what the compiler reads. A condition it cannot read, or an `else` without a usable `if`, is reported as an error and the block is left out, so it can never turn into a default for every element. `xml2yml` writes the flat form back (`if: "render=Listbox"`), not the nested one.
+
 ## The `<convert>` template special case
 
 A `<convert type="...">` block holding a `TemplatedMultiContent`/`TemplatedMultiContentEx` template is a Python dict literal, not markup — `RT_*`/`BT_*` flag algebra, `MultiContentEntry*` call names, and numeric font indices. Rather than mirroring that syntax 1:1, it's translated into a domain-level `cell:` describing what's actually shown in each row:
