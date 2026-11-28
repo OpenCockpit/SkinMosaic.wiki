@@ -209,6 +209,7 @@ yml2svg <file>   [dst .svg] [--size WxH] [--include file ...] [-c commondir] [--
 xml2svg <skin.xml | .xmlinc> [dst .svg] [--size WxH] ...
 ```
 
+- The tables of a ZAML source (rows, columns and cells, each with its place and its line in the source) are drawn by `zml2tablesvg`, see [Drawing the tables](Authoring-in-ZAML#drawing-the-tables-zml2tablesvg).
 - A `.ymlinc` or `.zmlinc` is converted on the fly. Includes are looked up in the directory of the source and then in the shared `Common/src/skin` (`-c` overrides it); the shared `fonts`, `colors`, `radii` and `frames` are included automatically. A part drawn on its own (no `<screen>`) is given the canvas with `--size`.
 - Every box shows `#<n>`: the **line of the element in its YAML source**. If the screen is made of several files (frame, body, parts), the id is `file:line`, and the legend in the header of the SVG names the files (`1=screenpart_Window.ymlinc 5=screenpart_AboutBody.ymlinc`). The same information is in the tooltip of a box and in its `data-src` attribute. Elements that do not come from a YAML source have no id.
 - Labels do not overlap: they are drawn above all boxes with a halo, small boxes first; a label that does not fit inside its box is shortened, then reduced to the id, then put next to the box.

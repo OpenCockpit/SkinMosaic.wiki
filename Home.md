@@ -11,7 +11,7 @@ SkinForge doesn't change what enigma2 itself understands — it compiles a riche
 0. **XML** — the original flat XML language enigma2 itself understands; nothing to compile since it already is the target format.
 1. **XML+** — the enhanced hierarchical XML dialect (includes, variables, relative positioning, compile-time color/formula checking) compiled end-to-end to XML with `xmlcompile`. See [The XML+ compiler](XML-Plus-Compiler).
 2. **YAML** — a readable YAML dialect (`skin.yml` / `*.ymlinc`) that losslessly round-trips to/from XML+, compiled end-to-end with `ymlcompile`. Editors like Notepad++ allow to edit YAML sources conveniently. See [Authoring in YAML](Authoring-in-YAML).
-3. **ZAML** (Zenith Advanced Markup Language) — an optional thin layer on top of YAML that adds a `for` loop, for the common case of a screen repeating the same block N times with an index. Its source expands to plain YAML before anything else runs, compiled end-to-end with `zmlcompile`. See [Authoring in ZAML](Authoring-in-ZAML).
+3. **ZAML** (Zenith Advanced Markup Language) — an optional thin layer on top of YAML that adds a `for` loop (a screen repeating the same block N times with an index or a list of values), tables (elements laid out in rows and columns, their positions and sizes worked out) and lists (a `Listbox` whose template row is written as a table). Its source expands to plain YAML before anything else runs, compiled end-to-end with `zmlcompile`. See [Authoring in ZAML](Authoring-in-ZAML).
 
 The latter three (XML+, YAML, ZAML) share the same compiler and the same `Common` directory of reusable building blocks (buttons, title bars, colors, ...) — ZAML expands to YAML, which is simply converted to XML+, then compiled the same way.
 
@@ -33,6 +33,6 @@ flowchart TD
 | [ZAML & YAML skin example](Skin-Example) | One complete screen in ZAML and YAML, and the layout graphic generated during compile |
 | [Skin design guide](Skin-Design-Guide) | How to structure a screen (frame, header, body, footer), the frame variables, writing a body with `$width`/`$height`, dialogs, the output resolution, checking a layout and changing a skin with the SVG tools |
 | [Authoring in YAML](Authoring-in-YAML) | The YAML dialect: tools, mapping from XML, the `<convert>` template notation and formatting conventions |
-| [Authoring in ZAML](Authoring-in-ZAML) | The `for`-loop and the `zmlcompile` command |
+| [Authoring in ZAML](Authoring-in-ZAML) | The `for` loop, tables, lists, `zml2tablesvg` and the `zmlcompile` command |
 | [The XML+ compiler](XML-Plus-Compiler) | `xmlinc`: includes, `$vars`, relative positioning, colors, defaults, formulas and checks |
 | [Other tools](Other-Tools) | `xmlscale`, `xmlmerge`, `xmlpretty`, `xmlsplit`, `svgscale`, `svgscaledir` |
