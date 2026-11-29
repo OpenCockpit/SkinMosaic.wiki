@@ -15,6 +15,8 @@ SkinForge doesn't change what enigma2 itself understands — it compiles a riche
 
 The latter three (XML+, YAML, ZAML) share the same compiler and the same `Common` directory of reusable building blocks (buttons, title bars, colors, ...) — ZAML expands to YAML, which is simply converted to XML+, then compiled the same way.
 
+SkinForge is not just a theoretical design study but has proven to work. The system skin `MaterialSkinCockpit` with about 300 screens has been designed and compiled with it.
+
 ```mermaid
 flowchart TD
     ZML[".zml / .zmlinc<br/>ZAML source"] -->|zml2ymldomain| YML
