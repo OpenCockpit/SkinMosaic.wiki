@@ -6,6 +6,8 @@ Modern enigma2 distributions add some more advanced features like includes, temp
 
 SkinForge doesn't change what enigma2 itself understands — it compiles a richer source down to the plain, flat XML enigma2 actually loads.
 
+SkinForge is not just a theoretical design study but has proven to work. The system skin `MaterialSkinCockpit` with about 300 screens has been designed and compiled with it.
+
 ## Language levels
 
 0. **XML** — the original flat XML language enigma2 itself understands; nothing to compile since it already is the target format.
@@ -14,8 +16,6 @@ SkinForge doesn't change what enigma2 itself understands — it compiles a riche
 3. **ZAML** (Zenith Advanced Markup Language) — an optional thin layer on top of YAML that adds a `for` loop (a screen repeating the same block N times with an index or a list of values), tables (elements laid out in rows and columns, their positions and sizes worked out) and lists (a `Listbox` whose template row is written as a table). Its source expands to plain YAML before anything else runs, compiled end-to-end with `zmlcompile`. See [Authoring in ZAML](Authoring-in-ZAML).
 
 The latter three (XML+, YAML, ZAML) share the same compiler and the same `Common` directory of reusable building blocks (buttons, title bars, colors, ...) — ZAML expands to YAML, which is simply converted to XML+, then compiled the same way.
-
-SkinForge is not just a theoretical design study but has proven to work. The system skin `MaterialSkinCockpit` with about 300 screens has been designed and compiled with it.
 
 ```mermaid
 flowchart TD
