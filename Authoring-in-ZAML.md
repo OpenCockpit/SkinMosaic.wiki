@@ -132,23 +132,12 @@ The positions and sizes are written out as formulas (which the compiler evaluate
           - cell: {children: [{widget: {name: "icon", position: "center", size: "32,32"}}]}
 ```
 
-becomes these elements:
+becomes (the `$variables` are then resolved by the compiler):
 
-```yaml
-- widget:
-    name: "number"
-    font: "md_title_large"
-    position: "0,0"
-    size: "85,45"
-- widget:
-    name: "title"
-    font: "md_title_large"
-    position: "93,0"
-    size: "$width-85-60-2*8,45"
-- widget:
-    name: "icon"
-    position: "85+$width-85-60-2*8+2*8+(60-32)//2,6"
-    size: "32,32"
+```xml
+<widget font="md_title_large" name="number" position="0,0" size="85,45"/>
+<widget font="md_title_large" name="title" position="93,0" size="eval($width-85-60-2*8),45"/>
+<widget name="icon" position="eval(85+$width-85-60-2*8+2*8+(60-32)//2),6" size="32,32"/>
 ```
 
 A table that can't be laid out (no columns, a `*` without a `width`, too many cells in a row) is reported and left in the output as it is, so it fails further down instead of vanishing, like a malformed `for`. Tables are expanded after the loops, so a `for` can make the rows or the cells of a table, and a table can hold loops. Comments inside a table are not kept.

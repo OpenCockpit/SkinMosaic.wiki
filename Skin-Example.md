@@ -60,78 +60,38 @@ screen:
 
 ### What the loops become
 
-The compiler expands the loops to the elements below. Only the first and last of the 2 x 6 repeating widgets are shown.
+The compiler expands the loops: six `screenpart_PrimeCell` includes and six event lists, each with its own index. The includes and `$variables` are then resolved by the compiler:
 
-```yaml
-screen:
-  backgroundColor: "panelBG"
-  flags: "wfNoBorder"
-  name: "TVMagazineCockpit"
-  position: "center,center"
-  resolution: "1920,1080"
-  size: "1920,1080"
-  children:
-
-    # title bar
-    - xmlinc:
-        file: "screenpart_TitleBar"
-
-    # day selector
-    - widget:
-        font: "$md_label_medium"
-        halign: "right"
-        name: "day_selector"
-        position: "1490,15"
-        size: "420,26"
-        transparent: "1"
-        valign: "center"
-        zPosition: "2"
-
-    # 6 identical screen parts showing the prime time information
-    - xmlinc:
-        file: "screenpart_PrimeCell"
-        index: "0"
-        position: "0*$screen_width/6,0"
-
-    ...
-
-    - xmlinc:
-        file: "screenpart_PrimeCell"
-        index: "5"
-        position: "5*$screen_width/6,0"
-
-    # 6 identical event lists
-    - widget:
-        backgroundColorSelected: "keyBlue"
-        enableWrapAround: "1"
-        position: "eval(0*320),275"
-        render: "Listbox"
-        scrollbarMode: "showNever"
-        size: "320,750"
-        source: "list0"
-        transparent: "1"
-        children:
-          - xmlinc:
-              file: "screenpart_EventCell"
-
-    ...
-
-    - widget:
-        backgroundColorSelected: "keyBlue"
-        enableWrapAround: "1"
-        position: "eval(5*320),275"
-        render: "Listbox"
-        scrollbarMode: "showNever"
-        size: "320,750"
-        source: "list5"
-        transparent: "1"
-        children:
-          - xmlinc:
-              file: "screenpart_EventCell"
-
-    # footer
-    - xmlinc:
-        file: "screenpart_Footer"
+```xml
+<screen backgroundColor="panelBG" flags="wfNoBorder" name="TVMagazineCockpit" position="center,center" resolution="1920,1080" size="1920,1080">
+	<xmlinc file="screenpart_TitleBar"/>
+	<widget font="$md_label_medium" halign="right" name="day_selector" position="1490,15" size="420,26" transparent="1" valign="center" zPosition="2"/>
+	<xmlinc file="screenpart_PrimeCell" index="0" position="eval(0*$screen_width/6),0"/>
+	<xmlinc file="screenpart_PrimeCell" index="1" position="eval(1*$screen_width/6),0"/>
+	<xmlinc file="screenpart_PrimeCell" index="2" position="eval(2*$screen_width/6),0"/>
+	<xmlinc file="screenpart_PrimeCell" index="3" position="eval(3*$screen_width/6),0"/>
+	<xmlinc file="screenpart_PrimeCell" index="4" position="eval(4*$screen_width/6),0"/>
+	<xmlinc file="screenpart_PrimeCell" index="5" position="eval(5*$screen_width/6),0"/>
+	<widget backgroundColorSelected="keyBlue" enableWrapAround="1" position="eval(0*320),275" render="Listbox" scrollbarMode="showNever" size="320,750" source="list0" transparent="1">
+		<xmlinc file="screenpart_EventCell"/>
+	</widget>
+	<widget backgroundColorSelected="keyBlue" enableWrapAround="1" position="eval(1*320),275" render="Listbox" scrollbarMode="showNever" size="320,750" source="list1" transparent="1">
+		<xmlinc file="screenpart_EventCell"/>
+	</widget>
+	<widget backgroundColorSelected="keyBlue" enableWrapAround="1" position="eval(2*320),275" render="Listbox" scrollbarMode="showNever" size="320,750" source="list2" transparent="1">
+		<xmlinc file="screenpart_EventCell"/>
+	</widget>
+	<widget backgroundColorSelected="keyBlue" enableWrapAround="1" position="eval(3*320),275" render="Listbox" scrollbarMode="showNever" size="320,750" source="list3" transparent="1">
+		<xmlinc file="screenpart_EventCell"/>
+	</widget>
+	<widget backgroundColorSelected="keyBlue" enableWrapAround="1" position="eval(4*320),275" render="Listbox" scrollbarMode="showNever" size="320,750" source="list4" transparent="1">
+		<xmlinc file="screenpart_EventCell"/>
+	</widget>
+	<widget backgroundColorSelected="keyBlue" enableWrapAround="1" position="eval(5*320),275" render="Listbox" scrollbarMode="showNever" size="320,750" source="list5" transparent="1">
+		<xmlinc file="screenpart_EventCell"/>
+	</widget>
+	<xmlinc file="screenpart_Footer"/>
+</screen>
 ```
 
 ## Tables: `table`
@@ -182,22 +142,12 @@ The body of the channel selection of MaterialSkinCockpit (`screenpart_ChannelSel
 
 The compiler works out where every cell is and places its elements there. The width of the `*` column is a formula that the compiler evaluates with the `$width` the body is included with:
 
-```yaml
-- xmlinc:
-    file: "screenpart_ChannelSelectionBodyList"
-    width: "1152"
-    height: "$height"
-    position: "8,0"
-- eLabel:
-    backgroundColor: "md_outline_variant"
-    zPosition: "-5"
-    position: "1183,5"
-    size: "1,$height-39"
-- xmlinc:
-    file: "screenpart_ChannelSelectionBodyInfo"
-    width: "$width-8-1152-23-1-31"
-    height: "$height"
-    position: "1215,0"
+```xml
+<param name="width"/>
+<param name="height"/>
+<xmlinc file="screenpart_ChannelSelectionBodyList" height="$height" position="8,0" width="1152"/>
+<eLabel backgroundColor="md_outline_variant" position="1183,5" size="1,eval($height-39)" zPosition="-5"/>
+<xmlinc file="screenpart_ChannelSelectionBodyInfo" height="$height" position="1215,0" width="eval($width-8-1152-23-1-31)"/>
 ```
 
 Changing a column width (the gap, the list) moves everything right of it; no position has to be recalculated by hand.
