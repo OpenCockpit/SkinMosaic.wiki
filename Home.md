@@ -20,8 +20,7 @@ flowchart TD
     SKIN["skin.zml<br/>the skin: what it includes"] --> XMLINC{{"xmlinc<br/>the compiler"}}
     PARTS[".zmlinc<br/>screens, bodies, parts"] --> XMLINC
     COMMON[("Common/<br/>shared .zmlinc building blocks")] --> XMLINC
-    XMLINC --> FLAT["flat XML<br/>compiled, unformatted"]
-    FLAT -->|xmlpretty| FINAL(["skin.xml<br/>what enigma2 loads"])
+    XMLINC --> FINAL(["skin.xml<br/>compiled, what enigma2 loads"])
 ```
 
 ## Pages
