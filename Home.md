@@ -17,8 +17,7 @@ All plugins share the same compiler and the same `Common` directory of reusable 
 
 ```mermaid
 flowchart TD
-    SKIN["skin.zml<br/>the skin: what it includes"] -->|zml2xml| LIST["skin.xml<br/>the list of includes"]
-    LIST --> XMLINC{{"xmlinc<br/>the compiler"}}
+    SKIN["skin.zml<br/>the skin: what it includes"] -->|zml2xml| XMLINC{{"xmlinc<br/>the compiler"}}
     PARTS[".zmlinc<br/>screens, bodies, parts"] -->|"zml2xml, when included"| XMLINC
     COMMON[("Common/<br/>shared .zmlinc building blocks")] -->|"zml2xml, when included"| XMLINC
     XMLINC --> FLAT["flat XML<br/>compiled, unformatted"]
