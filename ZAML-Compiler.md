@@ -62,7 +62,7 @@ How ZAML is written (files, elements, loops, tables, lists) is on [Authoring in 
   ```
 
   This also works through other screens: a screen that includes a screen that places a frame (an alias, with its own extra widgets) gets the same origin, and includes it at `0,0`. A frame can also be put at a fixed position (`position: "252,111"`); the content follows it. An element that really belongs to the screen, not to the frame (it lies outside it), says `origin: "screen"`: its position is then used as written, and the attribute is removed from the output. Without any frame in the screen nothing changes.
-- **Screen families** — screens that differ only in their name (and title) share one body instead of one file each. In `skin.zml`: `screenfamily` with the screen attributes they have in common, `body` (a part or screen, included at `bodyPosition`, default `0,0`) and one `screen` per member:
+- **Screen families** — screens that differ only in their name (and title) share one body instead of one file each. In `skin.zml`: `screenfamily` with the screen attributes they have in common, `body` (a part or screen, included like every include with a position and a size: at `bodyPosition`, default `0,0`, in `bodyWidth` x `bodyHeight`, default the size of the screen, `$screen_width` x `$screen_height`; the body declares `width` and `height` as its parameters) and one `screen` per member:
 
   ```yaml
   - screenfamily:
