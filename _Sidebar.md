@@ -2,9 +2,8 @@
 
 - [Home](Home)
 - [Getting started](Getting-Started)
-- [Skin example](Skin-Example)
+- [Skin examples](Skin-Example)
 - [Skin design guide](Skin-Design-Guide)
-- [Authoring in YAML](Authoring-in-YAML)
 - [Authoring in ZAML](Authoring-in-ZAML)
-- [The XML+ compiler](XML-Plus-Compiler)
+- [The ZAML compiler](ZAML-Compiler)
 - [Other tools](Other-Tools)

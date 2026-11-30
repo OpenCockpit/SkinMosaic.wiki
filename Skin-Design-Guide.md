@@ -1,6 +1,6 @@
 # Skin design guide
 
-How to structure the screens of a SkinForge skin so that every screen of every plugin looks the same, can be restyled from one place and can be checked by a tool. The rules are the ones the Cockpit skins follow; the mechanisms they rest on (`xmlinc`, frames, `$vars`) are described in [The XML+ compiler](XML-Plus-Compiler).
+How to structure the screens of a SkinForge skin so that every screen of every plugin looks the same, can be restyled from one place and can be checked by a tool. The rules are the ones the Cockpit skins follow; the mechanisms they rest on (includes, frames, `$vars`) are described in [The ZAML compiler](ZAML-Compiler).
 
 The short version:
 
@@ -14,7 +14,7 @@ The short version:
 |---|---|---|
 | Header | the frame (`ScreenHeader` widget and clock) | the `title=` attribute of the `<screen>` |
 | Footer | the frame (`ScreenButtonsBar` widget) | nothing: it shows the keys the screen's code defines (`key_red`, ...) |
-| Body | the screen | one file, `screenpart_<Screen>Body.ymlinc` |
+| Body | the screen | one file, `screenpart_<Screen>Body.zmlinc` |
 
 The frame also draws the window itself (the rounded surface and its border), so a screen never draws its own background rectangle.
 
@@ -28,12 +28,12 @@ screen:
   position: "fill"
   children:
     - xmlinc:
-        file: "screenpart_Window.ymlinc"                       # 1. the frame, centred on the screen ...
+        file: "screenpart_Window"                       # 1. the frame, centred on the screen ...
         position: "center"
         size: "$window_large_width,$window_large_height"       #    ... in the size of its kind
         window_inset_x: "$window_large_body_x"                 #    ... with header and footer in line with the body
     - xmlinc:
-        file: "screenpart_AboutBody.ymlinc"                    # 2. the body ...
+        file: "screenpart_AboutBody"                    # 2. the body ...
         position: "$window_large_body_x,$window_large_body_y"  #    ... where the frame says it is
         size: "$window_large_body_width,$window_large_body_height"
 ```
@@ -61,7 +61,7 @@ Everything that is not content stays in the screen next to the two includes: the
 
 ## The frames
 
-There is one frame file in the shared `Common` directory: `screenpart_Window.ymlinc`. It draws the window (the outer and inner surface, the header with title, path and clock from `screenpart_WindowHeader.ymlinc`, and the buttons bar) in the `size=` of the include that places it, so *small*, *medium*, *large*, *full* and *dialog* are not files of their own but sizes. A widget of your own in the header band (next to the title) needs a `zPosition` above 20, as the header covers everything below it, and has to stay clear of the clock, which takes the right 140 pixels. The sizes and body rectangles are the global variables of `frames.ymlinc`, for a 1920x1080 output:
+There is one frame file in the shared `Common` directory: `screenpart_Window.zmlinc`. It draws the window (the outer and inner surface, the header with title, path and clock from `screenpart_WindowHeader.zmlinc`, and the buttons bar) in the `size=` of the include that places it, so *small*, *medium*, *large*, *full* and *dialog* are not files of their own but sizes. A widget of your own in the header band (next to the title) needs a `zPosition` above 20, as the header covers everything below it, and has to stay clear of the clock, which takes the right 140 pixels. The sizes and body rectangles are the global variables of `frames.zmlinc`, for a 1920x1080 output:
 
 | Frame | File | Window (`size=`) | Padding x / top / bottom | Body: x, y, width, height |
 |---|---|---|---|---|
@@ -77,7 +77,7 @@ The variables for a frame `<f>` (`small`, `medium`, `large`, `full`, and `dialog
 |---|---|
 | `$window_<f>_width`, `$window_<f>_height` | the size of the window |
 | `$window_<f>_padding_x`, `_padding_top`, `_padding_bottom` | the distance of the body from the surface of the window: **the three numbers that control a frame** |
-| `$window_inset_x` | the distance of the header and of the footer from the side edges of the window; not set by a screen, every include of `screenpart_Window.ymlinc` passes `window_inset_x="$window_<f>_body_x"`, so header, footer and body of a frame always start at the same x |
+| `$window_inset_x` | the distance of the header and of the footer from the side edges of the window; not set by a screen, every include of `screenpart_Window.zmlinc` passes `window_inset_x="$window_<f>_body_x"`, so header, footer and body of a frame always start at the same x |
 | `$window_<f>_trim_x`, `_trim_y` | how much smaller the body is than the window: twice the surface inset and padding in x, the surface trim and the top and bottom padding in y |
 | `$window_<f>_body_x`, `_body_y`, `_body_width`, `_body_height` | the body rectangle, derived from the above (`_body_width` is `_width` minus `_trim_x`, `_body_height` is `_height` minus `_trim_y`) |
 
@@ -98,7 +98,7 @@ In the Cockpit skins the frames are used like this: a list or a form is a `Mediu
 | N equal columns | `position: "eval($i*$width/N),0"`, `size: "eval($width/N),..."` (division is integer division) |
 | a fixed offset from the origin | plain numbers: `position: "0,64"` |
 
-A formula that uses a variable (`$width-170`) is wrapped in `eval(...)` by the YAML converter; writing the `eval(...)` yourself (as ZAML sources usually do) is the same thing. Write the *design*, not the arithmetic of the current window: `$height-25` says "the pager is at the bottom", `1170` says nothing.
+A formula that uses a variable (`$width-170`) is evaluated by the compiler; `eval(...)` around it says the same explicitly. Write the *design*, not the arithmetic of the current window: `$height-25` says "the pager is at the bottom", `1170` says nothing.
 
 **Fixed sizes are for things that have one**: an icon (`150,150`), a button, a poster (`468,675`), the height of a text line or of `13*45` list rows. Anything that is "as wide as the screen", "as high as what is left" or "one third" is written with `$width`/`$height`.
 
@@ -123,8 +123,8 @@ A body may include parts (`<xmlinc>`): a cell, a pager, a block repeated in seve
 - Other attributes of an include are variables of the part. `screenpart_ListPager` is sized by `width="1350"` (it says `size: "$width,25"`) and takes the list it pages from `connection="list"`. Give such a part its width explicitly; do not rely on whatever `$width` was left over.
 - A part that is used **by one screen only** is not a part: its content belongs to the body file of that screen. A fixed-size panel next to a body cannot adapt to the frame, and a screen made of an include with a position and no size is exactly the situation this guide avoids.
 - A part that is used by several screens is written like a body: elements at `0,0`, sizes from `$width`/`$height`, and nothing that knows about the window.
-- **The page indicator of a list** is the shared part `screenpart_Pager.ymlinc`, not a `Pager` widget of its own: `file: screenpart_Pager.ymlinc`, `position: "0,$height-25"`, `size: "$width,25"`, `connection: "list"` puts it at the bottom edge of the body, and a pager that sits elsewhere only changes `position` and `size`. The part also sets `conditional`, so a screen without that list skips the pager instead of failing. A pager with its own `maxPages` or a background of its own stays a widget.
-- **A popup whose size follows its content** (ChoiceBox, MessageBoxSimple) sizes itself in an `applet` and then includes `screenpart_PopupLayers.ymlinc` with `popup_bottom` (how much lower than the screen the bottom of the window is). The part draws the same two surfaces as `screenpart_Window.ymlinc`, from the globals of `frames.ymlinc` (`$window_popup_header_height`, `$window_footer_height`).
+- **The page indicator of a list** is the shared part `screenpart_Pager.zmlinc`, not a `Pager` widget of its own: `file: "screenpart_Pager"`, `position: "0,$height-25"`, `size: "$width,25"`, `connection: "list"` puts it at the bottom edge of the body, and a pager that sits elsewhere only changes `position` and `size`. The part also sets `conditional`, so a screen without that list skips the pager instead of failing. A pager with its own `maxPages` or a background of its own stays a widget.
+- **A popup whose size follows its content** (ChoiceBox, MessageBoxSimple) sizes itself in an `applet` and then includes `screenpart_PopupLayers.zmlinc` with `popup_bottom` (how much lower than the screen the bottom of the window is). The part draws the same two surfaces as `screenpart_Window.zmlinc`, from the globals of `frames.zmlinc` (`$window_popup_header_height`, `$window_footer_height`).
 
 ## Dialogs
 
@@ -132,14 +132,14 @@ A dialog is a window the screen sizes itself, with `dialog_width` and `dialog_he
 
 ```yaml
     - xmlinc:
-        file: "screenpart_Window.ymlinc"
+        file: "screenpart_Window"
         position: "510,365"
         dialog_height: "350"
         dialog_width: "900"
         size: "$dialog_width,$dialog_height"
         window_inset_x: "$window_dialog_body_x"
     - xmlinc:
-        file: "screenpart_PiconDownloadProgressBody.ymlinc"
+        file: "screenpart_PiconDownloadProgressBody"
         position: "$window_dialog_body_x,$window_dialog_body_y"
         size: "$dialog_width-$window_dialog_trim_x,$dialog_height-$window_dialog_trim_y"
 ```
@@ -150,7 +150,7 @@ A dialog is a window the screen sizes itself, with `dialog_width` and `dialog_he
 
 - **A part that includes a frame** (`screenpart_ConfigScreen`) is a frame plus a body: it includes the frame and its own body. A screen that includes this part gets the frame origin, and puts what it adds in a body of its own, at the same body rectangle, so that its widgets and the part's line up. It is a part like any other (there is no separate kind of file for it), named for what it is.
 - **A family** (`screenfamily`, see the compiler page) is for screens that differ only in name and title: one body, several screens. A screen that is nothing but a frame and its own body is a member of the family of its frame (`screenpart_ScreenLarge`, `_Medium`, `_Small`, `_Full`: `content="screenpart_<Screen>Body"`), not a `screen_*` file of its own; a screen with anything of its own (a widget, an applet, another body position) keeps its file.
-- **ZAML bodies** are written in ZAML as well: the body of a screen with a loop is a `.zmlinc` (`screenpart_<Screen>Body.zmlinc`), the generated `.ymlinc` is not edited. A six-column screen:
+- **Loops and tables in a body**: a body can repeat its columns with a `for` or arrange its elements in a `table` (see [Authoring in ZAML](Authoring-in-ZAML)). A six-column screen:
 
   ```yaml
   - for:
@@ -165,7 +165,7 @@ A dialog is a window the screen sizes itself, with `dialog_width` and `dialog_he
 
 ## Resolution and the output
 
-The skin that is the **primary skin of the box** declares the output, in an `output.ymlinc` of its own that its `skin.yml` includes first (before `frames.ymlinc`, whose full-screen window is sized from it):
+The skin that is the **primary skin of the box** declares the output, in an `output.zmlinc` of its own that its `skin.zml` includes first (before `frames.zmlinc`, whose full-screen window is sized from it):
 
 ```yaml
 output:
@@ -179,7 +179,7 @@ output:
 
 **A plugin skin does not declare it.** enigma2 does not only read the `<output id="0">` of the primary skin: it reads it in *every* skin it loads, and each time it re-applies its built-in defaults for a set of font aliases (`Body`, `SelectionList`, ...) and list parameters (`SelectionListDescr`, `SelectionListLock`, `ExpandableListIcon`, ...) on top of what the primary skin has set. A plugin skin with an `<output>` would reset those values of the primary skin the moment the plugin loads. The compiler does not need the tag from a plugin: a skin that has read no `<resolution>` is compiled as 1920x1080, which is what `$output_width`/`$output_height` (the full-screen window) and `$screen_width`/`$screen_height` of a `position="fill"` screen are calculated from. A plugin designed for another output says so with `resolution="..."` on its screens, which makes enigma2 scale them.
 
-A display skin is the exception: the loader ignores the `<output id="1">` of a display skin, so `DisplaySkinCockpit` can declare its 396x240 (`display_output.ymlinc`) without side effects.
+A display skin is the exception: the loader ignores the `<output id="1">` of a display skin, so `DisplaySkinCockpit` can declare its 396x240 (`display_output.zmlinc`) without side effects.
 
 Give the screens of a plugin `resolution="1920,1080"`, so that enigma2 scales them when the display is another one.
 
@@ -189,29 +189,28 @@ Give the screens of a plugin `resolution="1920,1080"`, so that enigma2 scales th
 
 | File | Content |
 |---|---|
-| `screen_<Name>.ymlinc` (`.zmlinc`) | the screen: attributes, the frame, the body, what stays in the screen |
-| `screenpart_<Name>Body.ymlinc` (`.zmlinc`) | the body of that screen |
-| `screenpart_*.ymlinc` | a part shared by several screens |
-| `fonts.ymlinc`, `colors.ymlinc`, `frames.ymlinc`, `radii.ymlinc` | the global definitions; `Common` has the shared ones, a skin directory overrides |
-| `output.ymlinc` | the output (resolution) of a primary skin; not in a plugin skin, see above |
+| `screen_<Name>.zmlinc` | the screen: attributes, the frame, the body, what stays in the screen |
+| `screenpart_<Name>Body.zmlinc` | the body of that screen |
+| `screenpart_*.zmlinc` | a part shared by several screens |
+| `fonts.zmlinc`, `colors.zmlinc`, `frames.zmlinc`, `radii.zmlinc` | the global definitions; `Common` has the shared ones, a skin directory overrides |
+| `output.zmlinc` | the output (resolution) of a primary skin; not in a plugin skin, see above |
 
-A skin directory lists its screens in `skin.yml`; bodies are not listed there, they are included by their screen.
+A skin directory lists its screens in `skin.zml`; bodies are not listed there, they are included by their screen.
 
 ## Checking a layout
 
-### Look at it: `xml2svg`, `yml2svg`, `zml2svg`
+### Look at it: `zml2svg`, `xml2svg`
 
 Each draws the first-level elements of the screens as labelled boxes in one SVG, without a box:
 
 ```
-zml2svg <file>   [dst .svg] [--size WxH] [--include file ...] [-c commondir]    # the highest level available
-yml2svg <file>   [dst .svg] [--size WxH] [--include file ...] [-c commondir] [--srcdir dir]
-xml2svg <skin.xml | .xmlinc> [dst .svg] [--size WxH] ...
+zml2svg <.zml/.zmlinc | domain> [dst .svg] [--size WxH] [--include file ...] [-c commondir]   # a source, or the compiled skin of a domain
+xml2svg <skin.xml | .xmlinc> [dst .svg] [--size WxH] ...                                       # an XML file
 ```
 
 - The tables of a ZAML source (rows, columns and cells, each with its place and its line in the source) are drawn by `zml2tablesvg`, see [Drawing the tables](Authoring-in-ZAML#drawing-the-tables-zml2tablesvg).
-- A `.ymlinc` or `.zmlinc` is converted on the fly. Includes are looked up in the directory of the source and then in the shared `Common/src/skin` (`-c` overrides it); the shared `fonts`, `colors`, `radii` and `frames` are included automatically. A part drawn on its own (no `<screen>`) is given the canvas with `--size`.
-- Every box shows `#<n>`: the **line of the element in its YAML source**. If the screen is made of several files (frame, body, parts), the id is `file:line`, and the legend in the header of the SVG names the files (`1=screenpart_Window.ymlinc 5=screenpart_AboutBody.ymlinc`). The same information is in the tooltip of a box and in its `data-src` attribute. Elements that do not come from a YAML source have no id.
+- A `.zmlinc` is converted on the fly. Includes are looked up in the directory of the source and then in the shared `Common/src/skin/<skin>` and `Common/src/skin` (`-c` overrides it); the shared `fonts`, `colors`, `radii` and `frames` are included automatically. A part drawn on its own (no `<screen>`) is given the canvas with `--size`.
+- Every box shows `#<n>`: the **line of the element in its ZAML source**. If the screen is made of several files (frame, body, parts), the id is `file:line`, and the legend in the header of the SVG names the files (`1=screenpart_Window.zmlinc 5=screenpart_AboutBody.zmlinc`). The same information is in the tooltip of a box and in its `data-src` attribute. Elements that do not come from a ZAML source have no id.
 - Labels do not overlap: they are drawn above all boxes with a halo, small boxes first; a label that does not fit inside its box is shortened, then reduced to the id, then put next to the box.
 - An unknown `$variable` is reported only where it matters, in a `position` or a `size`.
 
@@ -219,7 +218,7 @@ What to look for: the body must lie in the body rectangle; the elements of a bod
 
 ### Edit it: `svg2xml`
 
-`svg2xml <svg> <dst .xml/.xmlinc>` reads back an SVG drawn by `xml2svg` that was edited in a vector editor (boxes moved or resized) and writes the XML+ source with the changed `position=`/`size=` as plain numbers. A box nobody touched keeps its original, possibly symbolic, position. The result is XML+: bring the numbers over to the YAML source by hand. (The labels are not attached to their boxes in the SVG, so a moved box leaves its label behind; redraw to get them back.)
+`svg2xml <svg> <dst .xml/.xmlinc>` reads back an SVG drawn by `xml2svg` that was edited in a vector editor (boxes moved or resized) and writes an XML file with the changed `position=`/`size=` as plain numbers. A box nobody touched keeps its original, possibly symbolic, position. Bring the numbers over to the ZAML source by hand. (The labels are not attached to their boxes in the SVG, so a moved box leaves its label behind; redraw to get them back.)
 
 ### Compare builds
 
@@ -233,15 +232,15 @@ The SVG of a screen is more than a picture: every box knows which line of which 
 
 ![The About screen drawn by zml2svg](Skin-About.svg)
 
-*`zml2svg screen_About.ymlinc`. The legend in the header names the files, the id on a box says which one it came from and the line in it.*
+*`zml2svg screen_About.zmlinc`. The legend in the header names the files, the id on a box says which one it came from and the line in it.*
 
-The big box in the picture is `#5:1 AboutScrollLabel`: line 1 of file 5, which the legend says is `screenpart_AboutBody.ymlinc`. The pager is `#5:12`. You do not search the skin for the widget: open that file at that line (`Ctrl+G` in most editors). The tooltip of a box shows the same `file:line` and the compiled element with its attributes as numbers, so you also see what your formula `$width,726` came out as.
+The big box in the picture is `#5:1 AboutScrollLabel`: line 1 of file 5, which the legend says is `screenpart_AboutBody.zmlinc`. The pager is `#5:12`. You do not search the skin for the widget: open that file at that line (`Ctrl+G` in most editors). The tooltip of a box shows the same `file:line` and the compiled element with its attributes as numbers, so you also see what your formula `$width,726` came out as.
 
-The ids tell you *whose* element you are looking at, too: `#1`...`#4` are the parts of the frame (`screenpart_WindowBase`, `...ButtonsBar`, `...Clock`, `...WindowChrome`). If a box of the frame is wrong, it is wrong in all screens: change the frame (`Common`, `frames.ymlinc`), not the screen.
+The ids tell you *whose* element you are looking at, too: `#1`...`#4` are the parts of the frame (`screenpart_WindowBase`, `...ButtonsBar`, `...Clock`, `...WindowChrome`). If a box of the frame is wrong, it is wrong in all screens: change the frame (`Common`, `frames.zmlinc`), not the screen.
 
 ### 2. Try a change and look at it
 
-Edit, draw again, compare. The tool resolves the includes and the `$variables` the way the real build does and converts YAML and ZAML on the fly, so a change to a body is visible a few seconds later, in the whole screen, in its frame.
+Edit, draw again, compare. The tool resolves the includes and the `$variables` the way the real build does and converts ZAML on the fly, so a change to a body is visible a few seconds later, in the whole screen, in its frame.
 
 In the picture the label stops about 40 px above the pager. Change the body:
 
@@ -259,32 +258,32 @@ draw again, and the box now ends just above the pager, whatever the size of the 
 A body or a part has no window around it, but it can be drawn on its own, on a canvas of the size the frame will give it:
 
 ```
-zml2svg screenpart_AboutBody.ymlinc --size 1670x790      # the body rectangle of the large frame
+zml2svg screenpart_AboutBody.zmlinc --size 1670x790      # the body rectangle of the large frame
 ```
 
-`--size` is `$width`/`$height` of the part. Boxes that leave the canvas, or that do not reach the edge they should be anchored to, are visible at once. Do the same with `--size` of the next smaller frame to see whether the body still holds, or use it to draw a part (`screenpart_PrimeCell.ymlinc --size 310x300`) at the size of the cell it is used in.
+`--size` is `$width`/`$height` of the part. Boxes that leave the canvas, or that do not reach the edge they should be anchored to, are visible at once. Do the same with `--size` of the next smaller frame to see whether the body still holds, or use it to draw a part (`screenpart_PrimeCell.zmlinc --size 310x300`) at the size of the cell it is used in.
 
 ### 4. Review a change that touches many screens
 
-Change a padding in `frames.ymlinc` or a size in a shared part, and redraw some of the screens that use it: the boxes follow, and an overlap or a box that now sticks out is easy to see. For the whole skin, `gitupdateskin <domain> 1` (the full build, with SVGs) writes the SVG of every source next to it; a part that needs variables from the screen that includes it is skipped, it is drawn with that screen. An SVG is text, one line per box with its `x`, `y`, `width` and `height`, so the **diff of the regenerated SVGs shows which boxes moved, and by how much**, in every screen, without opening one: a change that should affect only the bodies of the `Large` screens does not show up in the others.
+Change a padding in `frames.zmlinc` or a size in a shared part, and redraw some of the screens that use it: the boxes follow, and an overlap or a box that now sticks out is easy to see. For the whole skin, `gitupdateskin <domain> 1` (the full build, with SVGs) writes the SVG of every source next to it; a part that needs variables from the screen that includes it is skipped, it is drawn with that screen. An SVG is text, one line per box with its `x`, `y`, `width` and `height`, so the **diff of the regenerated SVGs shows which boxes moved, and by how much**, in every screen, without opening one: a change that should affect only the bodies of the `Large` screens does not show up in the others.
 
 ### 5. Move the boxes by hand
 
-When you do not know the numbers, open the SVG in a vector editor (Inkscape), move and resize the boxes and save: `svg2xml` writes the changed `position`/`size` as XML+ (see *Edit it* above). The SVG knows the numbers, not the design: take them over by hand as `$width`/`$height` expressions, anchored to the edge the box belongs to, not as the pixels you happened to drop it at.
+When you do not know the numbers, open the SVG in a vector editor (Inkscape), move and resize the boxes and save: `svg2xml` writes the changed `position`/`size` as XML (see *Edit it* above). The SVG knows the numbers, not the design: take them over by hand as `$width`/`$height` expressions, anchored to the edge the box belongs to, not as the pixels you happened to drop it at.
 
 ### What an SVG does not show
 
 - Only the first-level elements of a screen (after the includes are resolved) are boxes. What a widget contains, such as the cells of a list in its `<convert>`, is not drawn.
 - It is geometry, not rendering: no fonts, pixmaps or corner radii. The colour of a box is the `backgroundColor` of the element, or one of a palette.
 - Font metrics (`w`, `h` in a coordinate) are not known offline and count as 0.
-- Only YAML and ZAML sources have ids; an element that comes from a hand-written XML+ file is a box without one.
+- Only ZAML sources have ids; an element that comes from an XML file (an `applet_*` include) is a box without one.
 - The checks of the real build (font heights, colours, unknown variables) belong to the compile; the SVG tools report an unknown `$variable` only where it makes a box wrong, in a `position` or a `size`.
 
 ## Pitfalls
 
 - **A typo in an attribute name is not an error.** `pposition="135,160"` compiled and ran, with a widget at `0,0`. A compiled skin of widgets without a `position` is worth a look.
 - **A widget taller than its window** spills over the footer; one wider than the window is cut by the display. The body check above finds them.
-- **A list whose height is not a multiple of its `itemHeight`** shows whole rows only and leaves the rest as a blank strip at the bottom (a list of 635 pixels with 45 pixel rows shows 14 rows and 5 pixels of nothing). The opposite is worse: a list of 703 pixels with 141 pixel rows clips the fifth row. Write the height as rows times the row height: the standard row is `$list_item_height` (45), a global of `lists.ymlinc`, so `size="$width,13*$list_item_height"` is 13 rows and a change of the row height cannot leave a half row. Where the list fills the body, make the height a whole number of rows: `size="$width,eval(($height-206)/140*140)"`. The same goes for a cell that has its own width and height in a `TemplatedMultiContent`-like convert (TVMagazineCockpit): derive them from the list (`width="eval($width/6)"`) instead of repeating the pixels of an older frame.
+- **A list whose height is not a multiple of its `itemHeight`** shows whole rows only and leaves the rest as a blank strip at the bottom (a list of 635 pixels with 45 pixel rows shows 14 rows and 5 pixels of nothing). The opposite is worse: a list of 703 pixels with 141 pixel rows clips the fifth row. Write the height as rows times the row height: the standard row is `$list_item_height` (45), a global of `lists.zmlinc`, so `size="$width,13*$list_item_height"` is 13 rows and a change of the row height cannot leave a half row. Where the list fills the body, make the height a whole number of rows: `size="$width,eval(($height-206)/140*140)"`. The same goes for a cell that has its own width and height in a `TemplatedMultiContent`-like convert (TVMagazineCockpit): derive them from the list (`width="eval($width/6)"`) instead of repeating the pixels of an older frame.
 - **Numbers that belong to the frame** (`96` as a top margin, `1696` as the width of the window) in a screen. They are the reason the same window looks different in two screens.
 - **A part without `$width`/`$height` included with a `size=`.** The size is ignored; the part is as big as it is.
 - **`$width` that is "whatever was left over"** from an earlier include. Pass `width=` or `size=` to every part that needs one.
