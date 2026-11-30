@@ -11,7 +11,7 @@ SkinForge is not just a theoretical design study but has proven to work. The sys
 ## Language levels
 
 0. **XML** — the flat XML enigma2 itself understands: what the compiler produces, the `skin.xml` the box loads.
-1. **ZAML** (Zenith Advanced Markup Language) — the language a skin is written in: the elements of an enigma2 skin in YAML, with hierarchical includes with parameters, variables, relative positioning, frames, formulas, default widgets and compile-time checks of colors, variables and font heights, plus loops (a block repeated with an index or a list of values), tables (elements laid out in rows and columns, their positions and sizes worked out) and lists (a `Listbox` whose template row is written as a table). A skin is a `skin.zml` and the `.zmlinc` parts it includes, compiled with `zmlcompile`. See [Authoring in ZAML](Authoring-in-ZAML) and [The ZAML compiler](ZAML-Compiler).
+1. **ZAML** (Zenith Advanced Markup Language) — the language a skin is written in: the elements of an enigma2 skin in ZAML, with hierarchical includes with parameters, variables, relative positioning, frames, formulas, default widgets and compile-time checks of colors, variables and font heights, plus loops (a block repeated with an index or a list of values), tables (elements laid out in rows and columns, their positions and sizes worked out) and lists (a `Listbox` whose template row is written as a table). A skin is a `skin.zml` and the `.zmlinc` parts it includes, compiled with `zmlcompile`. See [Authoring in ZAML](Authoring-in-ZAML) and [The ZAML compiler](ZAML-Compiler).
 
 All plugins share the same compiler and the same `Common` directory of reusable building blocks (buttons, title bars, colors, frames, ...).
 
@@ -28,9 +28,8 @@ flowchart TD
 
 | Page | Content |
 |---|---|
-| [Getting started](Getting-Started) | Installation, the `zmlcompile` command and how a skin is compiled |
+| [Getting started](Getting-Started) | Installation, the `zmlcompile` command, the directories and git repositories (src, cmn, dst) and how a skin is compiled |
 | [Skin examples](Skin-Example) | Examples of `for`, `table` and `list` from the Cockpit skins, each with what it becomes, a whole screen built from a table and lists, why most screens fit that pattern, and the layout graphic generated during compile |
 | [Skin design guide](Skin-Design-Guide) | How to structure a screen (frame, header, body, footer), the frame variables, writing a body with `$width`/`$height`, dialogs, the output resolution, checking a layout and changing a skin with the SVG tools |
 | [Authoring in ZAML](Authoring-in-ZAML) | The language: files, elements, loops, tables, lists, the `<convert>` template notation, formatting conventions and the tools |
 | [The ZAML compiler](ZAML-Compiler) | What the compiler resolves: includes, parameters, `$vars`, relative positioning, frames, screen families, formulas, default widgets and checks |
-| [Other tools](Other-Tools) | `xmlscale`, `xmlmerge`, `xmlpretty`, `xmlsplit`, `svgscale`, `svgscaledir` |

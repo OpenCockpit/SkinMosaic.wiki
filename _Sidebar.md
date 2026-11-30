@@ -6,4 +6,3 @@
 - [Skin design guide](Skin-Design-Guide)
 - [Authoring in ZAML](Authoring-in-ZAML)
 - [The ZAML compiler](ZAML-Compiler)
-- [Other tools](Other-Tools)

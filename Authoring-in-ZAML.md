@@ -1,6 +1,6 @@
 # Authoring in ZAML
 
-ZAML (Zenith Advanced Markup Language) is the language a SkinForge skin is written in. It describes the elements of an enigma2 skin (screens, widgets, labels, pixmaps, ...) in YAML, and adds what a flat XML skin does not have: includes with parameters, variables, relative positioning, formulas, default widgets (see [The ZAML compiler](ZAML-Compiler)), and three constructs for repeated and arranged content:
+ZAML (Zenith Advanced Markup Language) is the language a SkinForge skin is written in. It describes the elements of an enigma2 skin (screens, widgets, labels, pixmaps, ...) in ZAML, and adds what a flat XML skin does not have: includes with parameters, variables, relative positioning, formulas, default widgets (see [The ZAML compiler](ZAML-Compiler)), and three constructs for repeated and arranged content:
 
 | Construct | What it does |
 |---|---|
@@ -21,7 +21,7 @@ An include names a part without extension (`file: "screenpart_Pager"`); the comp
 
 ## Elements
 
-An enigma2 skin element is written as a YAML mapping:
+An enigma2 skin element is written as a ZAML mapping:
 
 - An element `<tag attr="val">...children...</tag>` is `tag: {attr: "val", ..., children: [...]}`.
 - A `# comment` before an item of a `children` list stays in the output, as an XML comment before that element.
@@ -301,7 +301,7 @@ cell:
 
 - **Every entry factory is covered the same generic way** — `Text`, `Pixmap`, `PixmapAlphaTest`, `PixmapAlphaBlend`, `Progress`, `ProgressPixmap`, `Rectangle`, `LinearGradient`, `LinearGradientAlphaBlend` (the complete list in `Components/MultiContent.py`) — the `call` name is just emitted as-is.
 - **`TemplatedMultiContentEx`'s `e`/`c` grid variables work in `pos=`/`size=` arithmetic** (and inside a domain field's `position:`/`size:`): `position: "e-350,15"`.
-- **Kwarg values are quoted strings by default** (real Python string literals) — *except* `flags`, `call`, and `direction`, the three keys that hold code (`RT_*`/`BT_*`/`GRADIENT_*` constants, a callable name) rather than data. This is decided by key name, not by how the value was written: YAML does not tell a quoted string from a bare one.
+- **Kwarg values are quoted strings by default** (real Python string literals) — *except* `flags`, `call`, and `direction`, the three keys that hold code (`RT_*`/`BT_*`/`GRADIENT_*` constants, a callable name) rather than data. This is decided by key name, not by how the value was written: ZAML does not tell a quoted string from a bare one.
 
 ## Formatting conventions
 

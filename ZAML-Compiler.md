@@ -132,7 +132,7 @@ How ZAML is written (files, elements, loops, tables, lists) is on [Authoring in 
   - `if <attribute>` - the element has that attribute, whatever its value. `if not <attribute>` - it does not.
   - `if <attribute>=<value>` - the element has that value. `if <attribute>!=<value>` - it has another value, or none; `not` in front of an `=` is the same thing.
   - `and` joins several conditions; all of them have to be met. An `if` inside an `if` means both conditions.
-  - `else` applies when the `if` just before it does not. It is only for an `if` with a single condition (the opposite of "a and b" would need an "or": write `if not ...` blocks instead), and a block can have one `else`, as YAML keys are unique within a block - for more pairs in a row use `if not ...`.
+  - `else` applies when the `if` just before it does not. It is only for an `if` with a single condition (the opposite of "a and b" would need an "or": write `if not ...` blocks instead), and a block can have one `else`, as ZAML keys are unique within a block - for more pairs in a row use `if not ...`.
   - **Conditions are about what the element itself sets in its source**, not about what other defaults fill in, so the result does not depend on the order in which the defaults are applied.
   - Several defaults can apply to one element: the one with more conditions wins over the one with fewer, and between equally specific ones the one declared last wins.
   - A default only takes effect once the file declaring it has been included, and it is matched by element name only, with no per-screen targeting. Files with `Summary` in their name get no defaults.
