@@ -6,12 +6,12 @@ How ZAML is written (files, elements, loops, tables, lists) is on [Authoring in 
 
 ## What it resolves
 
-- **Hierarchical includes** — `- xmlinc: {file: "name"}` pulls in `name.zmlinc` in place, recursively. Included files are searched in order next to the source file, in its parent directory, in the shared `Common` directory of the skin, and in that directory's parent — so a plugin can override a shared building block just by placing a same-named file closer to its own skin.
-- **Parameters on includes, as `$vars`** — every other key of an `xmlinc` becomes a `$name` variable visible inside the included file (`size` additionally gives `$width`/`$height`). This is what makes an include reusable rather than a copy-paste target:
+- **Hierarchical includes** — `- include: {file: "name"}` pulls in `name.zmlinc` in place, recursively. Included files are searched in order next to the source file, in its parent directory, in the shared `Common` directory of the skin, and in that directory's parent — so a plugin can override a shared building block just by placing a same-named file closer to its own skin.
+- **Parameters on includes, as `$vars`** — every other key of an `include` becomes a `$name` variable visible inside the included file (`size` additionally gives `$width`/`$height`). This is what makes an include reusable rather than a copy-paste target:
 
   ```yaml
   # Example.zml
-  - xmlinc: {file: "test", source: "title"}
+  - include: {file: "test", source: "title"}
   ```
   ```yaml
   # test.zmlinc
@@ -26,30 +26,34 @@ How ZAML is written (files, elements, loops, tables, lists) is on [Authoring in 
 
   ```yaml
   # screenpart_Pager.zmlinc
-  - param: {name: "connection"}                          # required
-  - param: {name: "pager_max_pages", default: "10"}      # optional
+  # required
+  - param: {name: "connection"}
+  # optional
+  - param: {name: "pager_max_pages", default: "10"}
   - widget: {addon: "Pager", connection: "$connection", maxPages: "$pager_max_pages", ...}
   ```
   ```yaml
-  - xmlinc: {file: "screenpart_Pager", connection: "list"}                          # 10
-  - xmlinc: {file: "screenpart_Pager", connection: "list", pager_max_pages: "15"}   # 15, for this one only
+  # 10
+  - include: {file: "screenpart_Pager", connection: "list"}
+  # 15, for this one only
+  - include: {file: "screenpart_Pager", connection: "list", pager_max_pages: "15"}
   ```
 
-  The default is in the file that uses the parameter, not in a global somewhere else; a missing required parameter is reported by name (`ERROR: include screenpart_Pager: parameter connection is required`), a key that is no parameter (a typo) is a `WARNING`, and **a declared parameter is put back when the include is done**, so a value given to one include does not stay behind for the next one. The keys of an `xmlinc` to a file that declares no parameters are globals from then on (a screen can hand `dialog_width` to its frame include and use it for the rest of the screen; `local` is the cleaner way to do that).
-- **Relative positioning** — the `position` of an `xmlinc` is added to every position inside that include, recursively through nested includes. A shared `buttons.zmlinc` of four pixmaps at `0,0` / `300,0` / `600,0` / `900,0` becomes a single reusable "button bar" you place anywhere just by choosing where to include it:
+  The default is in the file that uses the parameter, not in a global somewhere else; a missing required parameter is reported by name (`ERROR: include screenpart_Pager: parameter connection is required`), a key that is no parameter (a typo) is a `WARNING`, and **a declared parameter is put back when the include is done**, so a value given to one include does not stay behind for the next one. The keys of an `include` to a file that declares no parameters are globals from then on (a screen can hand `dialog_width` to its frame include and use it for the rest of the screen; `local` is the cleaner way to do that).
+- **Relative positioning** — the `position` of an `include` is added to every position inside that include, recursively through nested includes. A shared `buttons.zmlinc` of four pixmaps at `0,0` / `300,0` / `600,0` / `900,0` becomes a single reusable "button bar" you place anywhere just by choosing where to include it:
 
   ```yaml
-  - xmlinc: {file: "buttons", position: "100,200"}
+  - include: {file: "buttons", position: "100,200"}
   ```
 
   places the first button at `100,200`, the second at `400,200`, and so on.
-- **An include's own size is exposed back to its parent** — every `xmlinc` sets `$child_width`/`$child_height` to the bounding box (furthest right/bottom edge) of the content it just pulled in, measured in that file's own local 0,0-based coordinates, once its content is fully processed but *before* its own `position` is resolved — so the include can reference its own just-measured size to place itself, with nothing hand-computed or hardcoded:
+- **An include's own size is exposed back to its parent** — every `include` sets `$child_width`/`$child_height` to the bounding box (furthest right/bottom edge) of the content it just pulled in, measured in that file's own local 0,0-based coordinates, once its content is fully processed but *before* its own `position` is resolved — so the include can reference its own just-measured size to place itself, with nothing hand-computed or hardcoded:
 
   ```yaml
-  - xmlinc: {file: "screenpart_PRSPluginBody", position: "($screen_width-$child_width)/2,150"}
+  - include: {file: "screenpart_PRSPluginBody", position: "($screen_width-$child_width)/2,150"}
   ```
 
-  centers that include horizontally, whatever width its content actually adds up to. The name is fixed, not per-file, so each `xmlinc` overwrites it — only reliable for the include that was *just* processed (this one, on its own `position`, or the very next thing after it), not an earlier sibling.
+  centers that include horizontally, whatever width its content actually adds up to. The name is fixed, not per-file, so each `include` overwrites it — only reliable for the include that was *just* processed (this one, on its own `position`, or the very next thing after it), not an earlier sibling.
 - **Frames** — a file whose root `screen` has `frame: "true"` is a frame: a window drawn on the screen. An include of it can say `position: "center"` (or `center,N` / `N,center`): the compiler centres the include's bounding box (`$child_width`/`$child_height`) on the screen. The origin of the frame placed by an include is remembered, and everything else in the screen that places it (widgets, labels, includes of ordinary parts) is positioned *relative to that origin*, so a screen never repeats the frame's offset in its own coordinates:
 
   ```yaml
@@ -57,8 +61,10 @@ How ZAML is written (files, elements, loops, tables, lists) is on [Authoring in 
     name: "CronTimers"
     position: "fill"
     children:
-      - xmlinc: {file: "screenpart_Window", position: "center", ...}   # the frame, centred
-      - widget: {name: "list", position: "26,137", size: "1130,405"}   # relative to the frame
+      # the frame, centred
+      - include: {file: "screenpart_Window", position: "center", ...}
+      # relative to the frame
+      - widget: {name: "list", position: "26,137", size: "1130,405"}
   ```
 
   This also works through other screens: a screen that includes a screen that places a frame (an alias, with its own extra widgets) gets the same origin, and includes it at `0,0`. A frame can also be put at a fixed position (`position: "252,111"`); the content follows it. An element that really belongs to the screen, not to the frame (it lies outside it), says `origin: "screen"`: its position is then used as written, and the attribute is removed from the output. Without any frame in the screen nothing changes.
@@ -87,8 +93,8 @@ How ZAML is written (files, elements, loops, tables, lists) is on [Authoring in 
   screen:
     name: "ScreenLarge"
     children:
-      - xmlinc: {file: "screenpart_Window", position: "center", size: "$window_large_width,$window_large_height", window_inset_x: "$window_large_body_x"}
-      - xmlinc: {file: "$content", position: "$window_large_body_x,$window_large_body_y", size: "$window_large_body_width,$window_large_body_height"}
+      - include: {file: "screenpart_Window", position: "center", size: "$window_large_width,$window_large_height", window_inset_x: "$window_large_body_x"}
+      - include: {file: "$content", position: "$window_large_body_x,$window_large_body_y", size: "$window_large_body_width,$window_large_body_height"}
 
   # skin.zml
   - screenfamily:
@@ -102,27 +108,33 @@ How ZAML is written (files, elements, loops, tables, lists) is on [Authoring in 
   ```
 
   A screen that is nothing but a frame and its body is one line in `skin.zml` instead of a `screen_*` file.
-- **Local variables** — `- local: {name: "x", value: "y"}` defines `$x` for the rest of the file it is written in, and nothing else: not the files it includes, not the file that included it, and it is gone when the file is done. It shadows a global of the same name, and its value can use globals, earlier locals and formulas (`- local: {name: "row", value: "$window_medium_list_height/10"}`). To hand a value to an included part, give it as a key of the `xmlinc`.
+- **Local variables** — `- local: {name: "x", value: "y"}` defines `$x` for the rest of the file it is written in, and nothing else: not the files it includes, not the file that included it, and it is gone when the file is done. It shadows a global of the same name, and its value can use globals, earlier locals and formulas (`- local: {name: "row", value: "$window_medium_list_height/10"}`). To hand a value to an included part, give it as a key of the `include`.
 - **Global variables** — `- global: {name: "x", value: "y"}` defines `$x`; a `screen` with a `size` defines `$screen_width`/`$screen_height` for the whole file; a screen without a size (`position: "fill"`) gets the skin's `resolution` (`xres`, `yres`). The size of the output is also `$output_width`/`$output_height` (1920 and 1080 until a `resolution` is read): the window that fills the display is sized from them in `frames.zmlinc`, where no screen has been processed yet (see the [Skin design guide](Skin-Design-Guide#resolution-and-the-output)). A screen's own `position` is resolved against that output size, not against its own `size`. `$screen_center` is the centre along the axis it is written on: in an `x,y` pair the first one is `$screen_width/2`, the second `$screen_height/2` (`position: "$screen_center-300,45"`). These replace the `e` (end) and `c` (centre) anchors, and the `center` keyword is `$screen_center-<half the element's size, rounded up>` (what enigma2 computes: `(parent - size) // 2`), so the position stays a plain number that includes can offset. `$vars` don't need to be their own token — `picon$index` substitutes just the `$index` part, so variables can be embedded in literals.
-- **Formulas** — a position, size or other value that holds arithmetic with a `$variable` (`$width-170`, `$i*$width/6`) is evaluated by the compiler, so positions and sizes are computed instead of hand-calculated; `eval(...)` around it says the same explicitly. Division is integer (floor) division, since pixel coordinates can't be fractional; if a formula still produces a float (e.g. from a scaling ratio) the result is rounded to the nearest pixel rather than truncated.
+- **Formulas** — a position, size or other value that holds arithmetic with a `$variable` (`$width-170`, `$i*$width/6`) is evaluated by the compiler, so positions and sizes are computed instead of hand-calculated. Division is integer (floor) division, since pixel coordinates can't be fractional; if a formula still produces a float (e.g. from a scaling ratio) the result is rounded to the nearest pixel rather than truncated.
 - **Default widgets** — a `defaults` block (normally in the shared `defaults.zmlinc`, included near the top of `skin.zml` with `colors` and `fonts`) holds a default for each kind of element, written like the element it is for. The compiler fills in every attribute that an element does not set itself; an attribute the element *does* set always wins. This is for a uniform look across plugins: change a value in one shared file instead of on every widget in every screen.
 
   ```yaml
   - defaults:
       children:
         - widget:
-            zPosition: "1"                    # every widget
+            # every widget
+            zPosition: "1"
             transparent: "1"
-            if itemCornerRadius:              # every widget that has an itemCornerRadius (any value)
+            # every widget that has an itemCornerRadius (any value)
+            if itemCornerRadius:
               scrollbarMode: "showNever"
               valign: "center"
-            if render=Listbox:                # every widget with render="Listbox"
+            # every widget with render="Listbox"
+            if render=Listbox:
               selectionFrame: "none"
-              if scrollbarMode=showOnDemand:  # nested: a Listbox that has this scrollbarMode
+              # nested: a Listbox that has this scrollbarMode
+              if scrollbarMode=showOnDemand:
                 scrollbarWidth: "5"
-              else:                           # ... and one that has not (another value, or none)
+              # ... and one that has not (another value, or none)
+              else:
                 scrollbarWidth: "0"
-            if not satPosLeft and valign!=top:    # not, !=, and
+            # not, !=, and
+            if not satPosLeft and valign!=top:
               iconMargin: "30"
         - screen:
             if name:

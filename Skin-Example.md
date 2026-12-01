@@ -19,7 +19,7 @@ screen:
   resolution: "1920,1080"
   size: "1920,1080"
   children:
-    - xmlinc:
+    - include:
         file: "screenpart_TitleBar"
     - widget:
         font: "$md_label_medium"
@@ -34,7 +34,7 @@ screen:
         var: "$i"
         range: [0, 5]
         body:
-          - xmlinc:
+          - include:
               file: "screenpart_PrimeCell"
               index: "$i"
               position: "$i*$screen_width/6,0"
@@ -45,52 +45,38 @@ screen:
           - widget:
               backgroundColorSelected: "keyBlue"
               enableWrapAround: "1"
-              position: "eval($i*320),275"
+              position: "$i*320,275"
               render: "Listbox"
               scrollbarMode: "showNever"
               size: "320,750"
               source: "list$i"
               transparent: "1"
               children:
-                - xmlinc:
+                - include:
                     file: "screenpart_EventCell"
-    - xmlinc:
+    - include:
         file: "screenpart_Footer"
 ```
 
 ### What the loops become
 
-The compiler expands the loops: six `screenpart_PrimeCell` includes and six event lists, each with its own index. The includes and `$variables` are then resolved by the compiler:
+The compiler repeats the body of each loop: six prime time cells, each with its own `$index` and moved by a sixth of the screen width, and six event lists, each 320 pixels further right. It also resolves the includes and the variables, so the screen it writes holds only elements enigma2 knows. Abridged, without what the parts contain and what the default widgets add:
 
 ```xml
 <screen backgroundColor="panelBG" flags="wfNoBorder" name="TVMagazineCockpit" position="center,center" resolution="1920,1080" size="1920,1080">
-	<xmlinc file="screenpart_TitleBar"/>
-	<widget font="$md_label_medium" halign="right" name="day_selector" position="1490,15" size="420,26" transparent="1" valign="center" zPosition="2"/>
-	<xmlinc file="screenpart_PrimeCell" index="0" position="eval(0*$screen_width/6),0"/>
-	<xmlinc file="screenpart_PrimeCell" index="1" position="eval(1*$screen_width/6),0"/>
-	<xmlinc file="screenpart_PrimeCell" index="2" position="eval(2*$screen_width/6),0"/>
-	<xmlinc file="screenpart_PrimeCell" index="3" position="eval(3*$screen_width/6),0"/>
-	<xmlinc file="screenpart_PrimeCell" index="4" position="eval(4*$screen_width/6),0"/>
-	<xmlinc file="screenpart_PrimeCell" index="5" position="eval(5*$screen_width/6),0"/>
-	<widget backgroundColorSelected="keyBlue" enableWrapAround="1" position="eval(0*320),275" render="Listbox" scrollbarMode="showNever" size="320,750" source="list0" transparent="1">
-		<xmlinc file="screenpart_EventCell"/>
+	<!-- the elements of screenpart_TitleBar -->
+	<widget font="Roboto;20" halign="right" name="day_selector" position="1490,15" size="420,26" transparent="1" valign="center" zPosition="2"/>
+	<!-- the elements of screenpart_PrimeCell with the index 0, at 0,0 -->
+	<!-- the elements of screenpart_PrimeCell with the index 1, at 320,0 -->
+	<!-- ... and so on, up to the index 5, at 1600,0 -->
+	<widget backgroundColorSelected="keyBlue" enableWrapAround="1" position="0,275" render="Listbox" scrollbarMode="showNever" size="320,750" source="list0" transparent="1">
+		<!-- the template of screenpart_EventCell -->
 	</widget>
-	<widget backgroundColorSelected="keyBlue" enableWrapAround="1" position="eval(1*320),275" render="Listbox" scrollbarMode="showNever" size="320,750" source="list1" transparent="1">
-		<xmlinc file="screenpart_EventCell"/>
+	<widget backgroundColorSelected="keyBlue" enableWrapAround="1" position="320,275" render="Listbox" scrollbarMode="showNever" size="320,750" source="list1" transparent="1">
+		<!-- the template of screenpart_EventCell -->
 	</widget>
-	<widget backgroundColorSelected="keyBlue" enableWrapAround="1" position="eval(2*320),275" render="Listbox" scrollbarMode="showNever" size="320,750" source="list2" transparent="1">
-		<xmlinc file="screenpart_EventCell"/>
-	</widget>
-	<widget backgroundColorSelected="keyBlue" enableWrapAround="1" position="eval(3*320),275" render="Listbox" scrollbarMode="showNever" size="320,750" source="list3" transparent="1">
-		<xmlinc file="screenpart_EventCell"/>
-	</widget>
-	<widget backgroundColorSelected="keyBlue" enableWrapAround="1" position="eval(4*320),275" render="Listbox" scrollbarMode="showNever" size="320,750" source="list4" transparent="1">
-		<xmlinc file="screenpart_EventCell"/>
-	</widget>
-	<widget backgroundColorSelected="keyBlue" enableWrapAround="1" position="eval(5*320),275" render="Listbox" scrollbarMode="showNever" size="320,750" source="list5" transparent="1">
-		<xmlinc file="screenpart_EventCell"/>
-	</widget>
-	<xmlinc file="screenpart_Footer"/>
+	<!-- ... and so on, up to list5, at 1600,275 -->
+	<!-- the elements of screenpart_Footer -->
 </screen>
 ```
 
@@ -113,7 +99,7 @@ The body of the channel selection of MaterialSkinCockpit (`screenpart_ChannelSel
           # the services
           - cell:
               children:
-                - xmlinc:
+                - include:
                     file: "screenpart_ChannelSelectionBodyList"
                     position: "0,0"
                     width: "e"
@@ -131,7 +117,7 @@ The body of the channel selection of MaterialSkinCockpit (`screenpart_ChannelSel
           # the selected service
           - cell:
               children:
-                - xmlinc:
+                - include:
                     file: "screenpart_ChannelSelectionBodyInfo"
                     position: "0,0"
                     width: "e"
@@ -140,14 +126,17 @@ The body of the channel selection of MaterialSkinCockpit (`screenpart_ChannelSel
 
 ### What the table becomes
 
-The compiler works out where every cell is and places its elements there. The width of the `*` column is a formula that the compiler evaluates with the `$width` the body is included with:
+The channel selection includes the body at `30,90`, with a size of 1860 x 909. The compiler works out where every cell is, places its elements there and adds the position of the body. Abridged, without the attributes that don't change:
 
 ```xml
-<param name="width"/>
-<param name="height"/>
-<xmlinc file="screenpart_ChannelSelectionBodyList" height="$height" position="8,0" width="1152"/>
-<eLabel backgroundColor="md_outline_variant" position="1183,5" size="1,eval($height-39)" zPosition="-5"/>
-<xmlinc file="screenpart_ChannelSelectionBodyInfo" height="$height" position="1215,0" width="eval($width-8-1152-23-1-31)"/>
+<!-- screenpart_ChannelSelectionBodyList, in the cell at 8,0, 1152 x 909: the list and the pager -->
+<widget name="list" position="38,90" size="1152,832" .../>
+<widget addon="Pager" connection="list" position="38,948" size="1152,25" .../>
+<!-- the vertical line, 5 pixels down and 39 shorter than the body -->
+<eLabel backgroundColor="md_outline_variant" position="1213,95" size="1,870" zPosition="-5"/>
+<!-- screenpart_ChannelSelectionBodyInfo, in the "*" cell at 1215,0, 1860-1215 = 645 wide: the picon, the event, ... -->
+<widget position="1245,135" size="200,120" source="ServiceEvent" .../>
+<widget position="1245,419" size="645,43" source="ServiceEvent" .../>
 ```
 
 Changing a column width (the gap, the list) moves everything right of it; no position has to be recalculated by hand.
@@ -162,7 +151,7 @@ The list of the jobs of JobCockpit (`screenpart_JobCockpitBody.zmlinc`). Every r
     foregroundColorSelected: "$foregroundColorSelected"
     itemCornerRadiusSelected: "$radius_item"
     position: "0,0"
-    size: "$width,eval($height/80*80)"
+    size: "$width,$height/80*80"
     source: "list"
     converter: "COCTemplatedMultiContentEx"
     item:
@@ -196,25 +185,27 @@ The list of the jobs of JobCockpit (`screenpart_JobCockpitBody.zmlinc`). Every r
 
 ### What the list becomes
 
-A `Listbox` widget with the template of the row; `padding: "10,10"` is the margin left and right of the table. The `$variables` are resolved by the compiler:
+A `Listbox` widget with the template of the row. JobCockpit includes the body at `122,146`, 1676 wide, and the list is made as high as 9 whole rows of 80. `padding: "10,10"` is the margin left and right of the table. Abridged, without what the default widgets add:
 
 ```xml
-<widget backgroundColorSelected="$backgroundColorSelected" foregroundColorSelected="$foregroundColorSelected" itemCornerRadiusSelected="$radius_item" position="0,0" render="Listbox" size="$width,eval($height/80*80)" source="list">
+<widget backgroundColorSelected="md_inverse_surface" foregroundColorSelected="md_inverse_on_surface" itemCornerRadiusSelected="12" position="122,146" render="Listbox" size="1676,720" source="list" ...>
 	<convert type="COCTemplatedMultiContentEx">
 	{
 		"template": [
-			MultiContentEntryText(pos=(10,0), size=(240+1300+($width-10-10)-240-1300,40), font=0, flags=RT_HALIGN_LEFT|RT_VALIGN_CENTER, text=0),
+			MultiContentEntryText(pos=(10,0), size=(240+1300+(1676-10-10)-240-1300,40), font=0, flags=RT_HALIGN_LEFT|RT_VALIGN_CENTER, text=0),
 			MultiContentEntryText(pos=(10,40), size=(200,40), font=0, flags=RT_HALIGN_LEFT|RT_VALIGN_CENTER, text=1),
 			MultiContentEntryRectangle(pos=(250,50), size=(1300,20), backgroundColor="md_surface_container_highest", backgroundColorSelected="md_outline", cornerRadius=10),
 			MultiContentEntryProgress(pos=(250,50), size=(1300,20), percent=-2, foreColor="md_primary", foreColorSelected="md_inverse_primary", cornerRadius=10),
-			MultiContentEntryText(pos=(1550+($width-10-10)-240-1300-100,40), size=(100,40), font=0, flags=RT_HALIGN_RIGHT|RT_VALIGN_CENTER, text=3),
+			MultiContentEntryText(pos=(1550+(1676-10-10)-240-1300-100,40), size=(100,40), font=0, flags=RT_HALIGN_RIGHT|RT_VALIGN_CENTER, text=3),
 		],
-		"fonts": [parseFont("$md_body_small")],
+		"fonts": [parseFont("Roboto;26")],
 		"itemHeight": 80
 	}
 	</convert>
 </widget>
 ```
+
+The template is Python that enigma2 evaluates when it draws the list, so the arithmetic of the `*` column stays in it.
 
 The positions of the fields follow from the columns and rows: the bar and the percentage move with the column widths, the name spans all three columns.
 
@@ -230,14 +221,14 @@ screen:
   title: "Mount Manager"
   children:
     # the frame: window, header with the title, footer with the buttons
-    - xmlinc:
+    - include:
         file: "screenpart_Window"
         position: "center"
         width: "$window_medium_width"
         height: "$window_medium_height"
         window_inset_x: "$window_medium_body_x"
     # the body, in the body rectangle of the frame
-    - xmlinc:
+    - include:
         file: "screenpart_DevicesMountPanelBody"
         position: "$window_medium_body_x,$window_medium_body_y"
         width: "$window_medium_body_width"
@@ -251,7 +242,7 @@ screen:
         zPosition: "2"
 ```
 
-The body is a table: a row for the devices, a gap and a row for the pager. Its first cell holds the list of the devices, whose row is a table again (the icon over both lines, the name over the description), and the message, which is shown over the list while the devices are scanned:
+The body is a table: a row for the devices and a row for the pager, 2 pixels apart. Its first cell holds the list of the devices, whose row is a table again (the icon over both lines, the name over the description), and the message, which is shown over the list while the devices are scanned:
 
 ```yaml
 # screenpart_DevicesMountPanelBody.zmlinc
@@ -261,25 +252,28 @@ The body is a table: a row for the devices, a gap and a row for the pager. Its f
     width: "$width"
     height: "$height"
     columns: ["*"]
-    # devices, gap, pager
-    rows: ["*", 2, 25]
+    # devices, pager
+    rows: ["*", 25]
+    spacing: "0,2"
     body:
       - row:
           # the devices; the message while they are scanned, over them
           - cell:
               children:
+                # whole rows of 126, down to the pager
                 - list:
                     itemCornerRadius: "$radius_item"
                     position: "0,0"
-                    size: "e,eval(($height-27)/126*126)"   # whole rows of 126 down to the pager
+                    size: "e,($height-27)/126*126"
                     source: "list"
                     transparent: "1"
                     item:
                       width: "$width"
                       height: 126
                       padding: "$list_indent,$list_indent,8,8"
-                      columns: [110, 20, "*"]
+                      columns: [110, "*"]
                       rows: [44, "*"]
+                      spacing: "20,0"
                       body:
                         - row:
                             # the icon of the device
@@ -287,7 +281,6 @@ The body is a table: a row for the devices, a gap and a row for the pager. Its f
                                 rowspan: 2
                                 children:
                                   - icon: {size: "e,e", flags: BT_SCALE|BT_KEEP_ASPECT_RATIO|BT_ALIGN_CENTER, value: 2}
-                            - cell: {rowspan: 2}
                             # its name
                             - cell:
                                 children:
@@ -306,12 +299,10 @@ The body is a table: a row for the devices, a gap and a row for the pager. Its f
                     valign: "center"
                     zPosition: "1"
       - row:
-          - cell: {}
-      - row:
           # the pager of the devices
           - cell:
               children:
-                - xmlinc:
+                - include:
                     file: "screenpart_Pager"
                     position: "0,0"
                     width: "e"

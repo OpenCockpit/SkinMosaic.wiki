@@ -1,14 +1,32 @@
 # Authoring in ZAML
 
-ZAML (Zenith Advanced Markup Language) is the language a SkinForge skin is written in. It describes the elements of an enigma2 skin (screens, widgets, labels, pixmaps, ...) in ZAML, and adds what a flat XML skin does not have: includes with parameters, variables, relative positioning, formulas, default widgets (see [The ZAML compiler](ZAML-Compiler)), and three constructs for repeated and arranged content:
+ZAML (Zenith Advanced Markup Language) is the language a SkinForge skin is written in. It describes the elements of an enigma2 skin (screens, widgets, labels, pixmaps, ...) in a YAML syntax. It adds what a plain enigma2 skin does not have:
+- variables and formulas;
+- includes with parameters, and relative positions;
+- frames, screen families and default widgets;
+- list templates written as fields;
+- loops, tables, and lists whose rows are tables.
 
-| Construct | What it does |
-|---|---|
-| [`for`](#loops-for) | repeats a block, once per index or per value |
-| [`table`](#tables-table) | lays out elements in rows and columns, and works out their positions and sizes |
-| [`list`](#lists-list) | a `Listbox` widget whose rows are drawn by a `TemplatedMultiContent` template, the row being a table |
+The compiler turns a skin written in ZAML into the flat XML enigma2 loads (see [The ZAML compiler](ZAML-Compiler)).
 
-The compiler expands the loops, tables and lists first; what is left are the elements of the skin, compiled to the flat XML enigma2 loads.
+This page goes from the simplest constructs to the most complex ones. Where it helps, it shows the XML a construct becomes.
+
+- [Files](#files)
+- [Syntax](#syntax)
+- [Elements](#elements)
+- [Variables](#variables)
+- [Formulas](#formulas)
+- [Declarations](#declarations)
+- [Includes](#includes)
+- [Parameters](#parameters)
+- [Frames](#frames)
+- [Screen families](#screen-families)
+- [Default widgets](#default-widgets)
+- [Loops: `for`](#loops-for)
+- [Tables: `table`](#tables-table)
+- [List templates: the `convert` cell](#list-templates-the-convert-cell)
+- [Lists: `list`](#lists-list)
+- [Tools](#tools)
 
 ## Files
 
@@ -17,107 +35,399 @@ The compiler expands the loops, tables and lists first; what is left are the ele
 | `skin.zml` | a whole skin: the list of what it includes (its globals, its screens) |
 | `*.zmlinc` | a part of a skin: a screen, the body of a screen, a shared building block, a set of globals |
 
-An include names a part without extension (`file: "screenpart_Pager"`); the compiler takes the `.zmlinc` of that name, see [The ZAML compiler](ZAML-Compiler).
+The usual names are:
+- `screen_<Name>` for a screen;
+- `screenpart_<Name>` for a part of a screen;
+- `applet_<Name>` for XML that is inserted as it is (see [Includes](#includes)).
+
+## Syntax
+
+ZAML uses the part of YAML that a skin needs:
+
+| Syntax | Example |
+|---|---|
+| a mapping: `key: value`, one per line, the values of a key indented below it | `name: "title"` |
+| a list: `- item`, one per line | `- widget: ...` |
+| a short list | `columns: [85, "*", 60]` |
+| a short mapping | `{name: "title", position: "0,0"}` |
+| a quoted text, with `\"`, `\\`, `\n`, `\t` | `"#00121212"` |
+| a bare text | `RT_HALIGN_LEFT\|RT_VALIGN_CENTER` |
+| `true`/`false`, numbers, `0x...` | `selectionEnabled: true` |
+| a block of text: `\|`, the lines below it indented | the Python of an `applet` |
+| a comment: a line of its own that starts with `#` | `# the title` |
+
+- Indentation is spaces. A tab is an error, except inside a `|` block.
+- A comment is a line of its own: a `#` after a value is part of the value.
+- Anything else in YAML (anchors, `>` folded text, several documents in a file) is not understood.
+- Quote positions, sizes, and texts that contain a `:`, a `#` or a `,`: `position: "0,0"`.
 
 ## Elements
 
-An enigma2 skin element is written as a ZAML mapping:
+An element is a mapping: its name, its attributes as keys, and the elements inside it as a `children` list:
 
-- An element `<tag attr="val">...children...</tag>` is `tag: {attr: "val", ..., children: [...]}`.
-- A `# comment` before an item of a `children` list stays in the output, as an XML comment before that element.
-- A part with more than one element at the top (a list of widgets, the usual case for a body) is a top-level dash list, the same shape a `children:` list has:
+```yaml
+screen:
+  name: "About"
+  position: "fill"
+  children:
+    # the title
+    - widget:
+        name: "title"
+        font: "$md_title_large"
+        position: "0,0"
+        size: "$width,45"
+    - eLabel: {backgroundColor: "md_outline", position: "0,45", size: "$width,1"}
+```
+
+becomes
+
+```xml
+<screen name="About" position="fill">
+	<!-- the title -->
+	<widget name="title" font="..." position="0,0" size="...,45"/>
+	<eLabel backgroundColor="md_outline" position="0,45" size="...,1"/>
+</screen>
+```
+
+- **One element at the top of a file** (a screen) is written as above: `screen:` and what is in it.
+- **Several elements at the top of a file** (the elements of a part, the usual case) are a list, the same shape a `children` list has:
+
   ```yaml
   - eLabel: {backgroundColor: "separator", position: "0,e-56", size: "e,2"}
   - eLabel: {backgroundColor: "barBG", position: "0,e-55", size: "e,55"}
   ```
-  A part with a single element at the top (a screen) is the plain `tag: {...}` form.
+
+- **A comment before an item of a list** is kept as an XML comment before that element. Comments between the keys of a mapping are not kept.
+- **`text`** is the text inside the element only for `applet` and `convert`. For every other element it is the attribute `text` (`eLabel: {text: "NOW"}` is `<eLabel text="NOW"/>`):
+
+  ```yaml
+  - widget:
+      source: "global.CurrentTime"
+      render: "Label"
+      children:
+        - convert: {type: "ClockToText", text: "Format:%H:%M"}
+  - applet:
+      type: "onLayoutFinish"
+      text: |
+        self["list"].hide()
+  ```
+
+- **An empty file** (or one with only comments) is a part with nothing in it. It adds nothing where it is included.
+
+## Variables
+
+`$name` in any value is replaced by the value of the variable `name`:
+
+```yaml
+- widget: {name: "title", font: "$md_title_large", position: "0,$y", size: "$width,45"}
+```
+
+- A variable can be part of a longer text: `picon$index`, `$imagepath/icon.png`.
+- A name is looked up in this order:
+  1. the [`local`](#declarations) variables of the file;
+  2. the [colors](#declarations): `$md_surface` is the value of the color `md_surface`;
+  3. the [globals](#declarations), which include the parameters of an include.
+- An unknown variable is reported (`ERROR: global $x not found.`) and left as it is.
+
+The compiler sets these variables itself:
+
+| Variable | Value |
+|---|---|
+| `$screen_width`, `$screen_height` | the size of the screen being compiled: its `size`, its `resolution`, or the size of the output for a screen with `position: "fill"` |
+| `$screen_center` | the centre of the screen along the axis it is written on: `$screen_width/2` in the first value of an `x,y` pair, `$screen_height/2` in the second |
+| `$width`, `$height` | the size given to the part being included (`size`, or `width` and `height`) |
+| `$child_width`, `$child_height` | the size of what the include just processed contains, see [Includes](#includes) |
+| `$output_width`, `$output_height` | the size of the output: 1920 and 1080 until a [`resolution`](#declarations) is read |
+
+## Formulas
+
+A value that holds variables and arithmetic is a formula. The compiler works it out:
+
+```yaml
+- widget: {name: "list", position: "0,$height-50", size: "$width-2*$list_indent,7*$list_item_height"}
+```
+
+- Each value of an `x,y` pair is a formula of its own.
+- Variables are replaced first, then the formula is evaluated. It is Python arithmetic: `+ - * / % ( )` and `min`, `max`, `abs`, `int`, `round`.
+- `/` is whole-number division, because pixels are whole numbers. A result that is still a fraction (from a scaling factor) is rounded to the nearest pixel.
+- In `position`, `size`, `offset` and `bodyPosition`, arithmetic on plain numbers is a formula too (`"55+7*10,0"`).
+- **Not formulas** (no arithmetic):
+  - a path to a picture: `"$imagepath/icon.png"`;
+  - a variable inside a text: `"picon$index"`;
+  - a percentage: `"50%"`.
+- Python that enigma2 evaluates itself (a template written as text, the `template` of a `ServiceList`) is no formula: its arithmetic is left to Python, where `/` gives a fraction, so divide with `//` there.
+- A formula that can't be evaluated (usually because of an unknown variable) is reported and left as it is.
+
+## Declarations
+
+These elements are for the compiler only, and do not appear in the output:
+
+```yaml
+- global: {name: "list_item_height", value: "45"}
+- local: {name: "row", value: "$window_medium_list_height/10"}
+- param: {name: "connection"}
+```
+
+| Element | Meaning |
+|---|---|
+| `global` | `$name` from here on, for the rest of the compile |
+| `local` | `$name` for the rest of this file only: not for the files it includes, and not for the file that included it. It hides a global of the same name. |
+| `param` | a parameter of this file, see [Parameters](#parameters) |
+
+The colors, fonts and resolution of a skin are elements of enigma2 that also tell the compiler something:
+
+```yaml
+- colors:
+    children:
+      - color: {name: "md_surface", value: "#00121212"}
+- fonts:
+    children:
+      - font: {name: "Regular", filename: "OpenSans-Regular.ttf", scale: "89"}
+      - alias: {name: "md_title_large", font: "Regular", size: "30"}
+- resolution: {xres: "1920", yres: "1080"}
+```
+
+- Every `...Color` attribute is checked against the colors, and `$md_surface` is the value of the color `md_surface`.
+- The fonts are used to check that a text fits the height of its widget.
+- `resolution` is the size of the output (`$output_width`, `$output_height`).
+
+## Includes
+
+```yaml
+- include: {file: "screenpart_Pager", position: "0,961", size: "$width,25", connection: "list"}
+```
+
+An `include` is replaced by the content of the file it names:
+
+- **`file`** is the name of the part, without an extension.
+  - The compiler looks for it next to the source, then in the directory above, then in the `Common` directory of the skin and the directory above that one.
+  - The first one found wins, so a plugin can replace a shared part with a file of the same name.
+- **`position`** is added to every position in the included content, at every depth, so a part is designed at `0,0` and placed by its include.
+  - `center`, `center,N` or `N,center` centres the included content (its `$child_width` x `$child_height`) on the screen.
+- **`size`** (or `width` and `height`) is the size the part gets: `$width` and `$height` inside it. They are put back when the include is done.
+- **Any other key** is a variable inside the included file: `connection: "list"` is `$connection` there.
+- **After the include**, `$child_width` and `$child_height` are the size of what the file contained. The include's own `position` can use them: `position: "($screen_width-$child_width)/2,150"` centres it horizontally.
+
+What the included file can be:
+
+- **A list of elements**, the usual case for a part.
+- **A single `screen`.** Included inside another element, the screen element itself is dropped and its content is inserted.
+  - Its `size` or `resolution` still gives `$screen_width`/`$screen_height` while the file is compiled, and its `frame` makes it a [frame](#frames).
+  - Its other attributes (`position`, `title`, ...) have no effect there, and a part that has any is warned about.
+- **A file named `applet_*`**: XML that is inserted as it is, without any processing.
+
+## Parameters
+
+A file declares the parameters it takes at its top, with a default for the optional ones:
+
+```yaml
+# screenpart_Pager.zmlinc
+- param: {name: "connection"}
+- param: {name: "pager_max_pages", default: "10"}
+- widget: {addon: "Pager", connection: "$connection", maxPages: "$pager_max_pages"}
+```
+
+```yaml
+- include: {file: "screenpart_Pager", connection: "list"}
+- include: {file: "screenpart_Pager", connection: "list", pager_max_pages: "15"}
+```
+
+- A parameter without a default is required. If an include does not give it, that is an error: `ERROR: include screenpart_Pager: parameter connection is required`.
+- A key of the include that is not a parameter (usually a typo) is a warning.
+- **The parameters are put back** when the include is done, so a value given to one include does not stay behind for the next one.
+- The keys of an include of a file that declares **no** parameters are globals from then on. A screen can hand a value to its frame and use it for the rest of the screen, but a `local` is the cleaner way to do that.
+
+## Frames
+
+A file whose `screen` says `frame: "true"` is a frame: a window that a screen draws and places its content in.
+
+```yaml
+screen:
+  name: "CronTimers"
+  position: "fill"
+  children:
+    # the frame, centred
+    - include: {file: "screenpart_Window", position: "center", size: "1182,600"}
+    # relative to the frame
+    - widget: {name: "list", position: "26,137", size: "1130,405"}
+```
+
+- In a screen that places a frame, everything else is positioned relative to the frame's top left corner. The screen's own coordinates don't repeat the frame's offset.
+- An element that belongs to the screen rather than to the frame says `origin: "screen"`. Its position is then taken as written, and `origin` is not written to the output.
+- A screen that includes another screen that places a frame gets the same origin.
+
+## Screen families
+
+Screens that differ only in their name (and title) share one body instead of one file each. In `skin.zml`:
+
+```yaml
+- screenfamily:
+    body: "screenpart_ConfigScreen"
+    backgroundColor: "md_transparent"
+    flags: "wfNoBorder"
+    position: "fill"
+    children:
+      - screen: {name: "Setup", title: "Setup"}
+      - screen: {name: "ScanSetup"}
+```
+
+- Every member becomes a complete `screen`, with the attributes of the family and its own attributes merged.
+- `body` is included in each member at `bodyPosition` (default `0,0`), with the size `bodyWidth` x `bodyHeight` (default `$screen_width` x `$screen_height`). The body declares `width` and `height` as its parameters.
+- `content` in a member is not a screen attribute but the `$content` parameter of the body. Every `content_<name>` key is passed to the body in the same way. This way a family can be a frame and a body that each member chooses for itself:
+
+```yaml
+- screenfamily:
+    body: "screenpart_ScreenLarge"
+    backgroundColor: "md_transparent"
+    flags: "wfNoBorder"
+    position: "fill"
+    children:
+      - screen: {name: "LogManager", content: "screenpart_LogManagerBody"}
+      - screen: {name: "TextBox", content: "screenpart_TextBoxBody", title: "Text"}
+```
+
+## Default widgets
+
+A `defaults` block holds a default for each kind of element, written like the element it is for. The compiler fills in every attribute that an element does not set itself. Conditional defaults are `if` blocks inside it:
+
+```yaml
+- defaults:
+    children:
+      - widget:
+          zPosition: "1"
+          transparent: "1"
+          if render=Listbox:
+            selectionFrame: "none"
+            if scrollbarMode=showOnDemand:
+              scrollbarWidth: "5"
+            else:
+              scrollbarWidth: "0"
+          if not satPosLeft and valign!=top:
+            iconMargin: "30"
+      - screen:
+          if name:
+            flags: "wfNoBorder"
+```
+
+This gives every widget `zPosition` and `transparent`. A widget with `render: "Listbox"` also gets `selectionFrame`, and a `scrollbarWidth` of 5 or 0 depending on its `scrollbarMode`.
+
+The conditions are about the attributes the element sets in its own source:
+
+| Condition | True when the element |
+|---|---|
+| `if attr` | has the attribute, whatever its value |
+| `if not attr` | does not have it |
+| `if attr=value` | has it, with this value |
+| `if attr!=value` (or `if not attr=value`) | has another value, or none |
+| `if a and b` | meets both conditions |
+| an `if` inside an `if` | meets both |
+| `else` | does not meet the `if` just before it |
+
+- `else` only works after an `if` with a single condition. The opposite of `a and b` would need an "or", so write `if not ...` blocks instead. A block can hold one `else`, because the keys of a mapping are unique.
+- When several defaults apply to an element, the one with more conditions wins. Between equally specific ones, the one declared last wins.
+- A condition that can't be read, or an `else` without a usable `if`, is reported and the block is left out, so it can never turn into a default for every element.
+- Files with `Summary` in their name get no defaults.
+
+[The ZAML compiler](ZAML-Compiler#what-it-resolves) describes how the defaults are applied and reported.
 
 ## Loops: `for`
+
+A loop repeats a block, once per number or per value:
 
 ```yaml
 - for:
     var: "$i"
     range: [0, 5]
     body:
-      - xmlinc:
+      - include:
           file: "screenpart_PrimeCell"
           index: "$i"
           position: "$i*$screen_width/6,0"
 ```
 
-`var` names the token exactly as it appears in `body` — `"$i"`, dollar sign included — rather than a separate bare name you'd have to mentally re-prefix each time; what you declare is what you'll see used below it (a bare `var: i` without the `$`/quotes works too).
-
-A loop runs over exactly one of:
-
-- `range: [start, end]`: the numbers from `start` to `end`, inclusive, so `[0, 5]` runs six times.
-- `values: [a, b, c]`: a list of literal values, in their order (duplicates allowed). A value may be quoted (`"text1"`) or bare (`text1`); the quotes are removed.
+- **`var`** names the variable as it is used in `body`, `$` included (`var: i` works too).
+- **`range: [start, end]`** runs over the whole numbers from `start` to `end`, both included: `[0, 5]` runs six times. The bounds are plain numbers.
+- **`values: [a, b, c]`** runs over the values in their order; duplicates are allowed. A value can be quoted or bare, and the quotes are removed.
+- A loop has exactly one of `range` and `values`.
+- **`body`** is a list. For each value, a copy of it is put in place of the `for`, in order, with every `$i` in it replaced by the value, also inside a longer text (`list$i`, `$i*$screen_width/6`).
+- A `for` can be in the `body` of another `for`.
+- Each key of a `for` is on a line of its own, with `range` or `values` as a short list.
 
 ```yaml
 - for:
     var: "$key"
     values: [red, green, yellow, blue]
     body:
-      - widget:
-          name: "key_$key"
-          source: "key_$key"
+      - widget: {name: "key_$key", source: "key_$key", position: "...", size: "..."}
 ```
 
-`body` is a list, expanded once per iteration and spliced in place of the single `for` item, in order. Inside each copy, every occurrence of the variable in a string value is replaced by that iteration's value (the number of the range, or the text of the value) — the same "a `$var` can be embedded inside a literal" rule the compiler uses for its `$vars` (e.g. `list$i`, `$i*$screen_width/6,0`). A `for` can be nested inside another `for`'s `body`.
-
-A `for` item missing `var`, `range`/`values`, or `body` is left as it is rather than silently dropped, so a malformed loop is reported by the compiler instead of quietly disappearing.
+A `for` without `var`, `range`/`values` or `body` is reported and left as it is, so it fails further down instead of disappearing.
 
 ## Tables: `table`
 
-A table lays out elements in rows and columns, the way the tables of other markup languages do: the `<table>`/`<tr>`/`<td>` of HTML (`colspan`, `rowspan`, cell spacing), the column specification of LaTeX's `tabular`, the `*` widths of XAML's `Grid`. The table works out where every cell is; what is in a cell is placed relative to it.
+A table lays out elements in rows and columns, like the tables of other markup languages:
+- the `<table>`/`<tr>`/`<td>` of HTML (`colspan`, `rowspan`, cell spacing);
+- the column specification of LaTeX's `tabular`;
+- the `*` widths of XAML's `Grid`.
+
+It works out where every cell is, and its cells hold elements that are placed relative to the cell.
 
 ```yaml
 - table:
-    position: "$x,$y"          # the top left corner of the table (default "0,0")
-    width: "$width"            # the width of the table: only needed with a "*" column
-    height: "$height"          # the height of the table: only needed with a "*" row
-    columns: [85, "*", 60]     # the column widths: a number or a formula, "*" the rest ("2*" twice as much of it)
-    rows: [45, 45, "*"]        # the row heights, the same way; rows beyond the list have the height of its last entry
-    spacing: "8,4"             # the space between the columns and between the rows ("8": both)
+    position: "$x,$y"
+    width: "$width"
+    height: "$height"
+    columns: [85, "*", 60]
+    rows: [45, 45, "*"]
+    spacing: "8,4"
     body:
       - row:
           - cell:
               children:
-                - widget:
-                    name: "title"
-                    font: "md_title_large"
+                - widget: {name: "title", font: "$md_title_large"}
           - cell:
-              colspan: 2         # over two columns (and the space between them)
+              colspan: 2
               children:
-                - widget:
-                    name: "info"
-                    position: "center,4"
-                    size: "200,e-8"
+                - widget: {name: "info", position: "center,4", size: "200,e-8"}
       - row:
-          - cell: {}             # an empty cell
+          - cell: {}
 ```
 
-### Rows and cells
+| Key | Meaning |
+|---|---|
+| `position` | the top left corner of the table (default `0,0`) |
+| `width`, `height` | the size of the table: needed only for a `*` column or row |
+| `columns` | the column widths: a number, a formula, or `*` for the rest. `"2*"` takes twice as much of the rest as `"*"`. |
+| `rows` | the row heights, the same way. Rows beyond the list have the height of its last entry. |
+| `spacing` | the space between the columns and between the rows: `"8,4"`, or `"8"` for both |
+| `body` | the rows: `- row:`, each a list of `- cell:` |
 
+**Rows and cells**
 - Cells are filled in the order of HTML: from left to right, and a cell skips the columns that a `rowspan` of a row above holds.
-- A row with fewer cells than columns leaves the rest empty; more cells than columns is an error.
-- `colspan: n` and `rowspan: n` make a cell span columns or rows, including the spacing between them.
+- `colspan: n` and `rowspan: n` make a cell span several columns or rows, including the spacing between them.
+- A row with fewer cells than columns leaves the rest empty. More cells than columns is an error.
+- `- cell: {}` is an empty cell.
 
-### What a cell holds
+**What a cell holds**
 
-The elements in a cell's `children` (each of them, not what they hold) are placed in the cell:
+Each element in a cell's `children` is placed in the cell (what that element itself holds is not):
 
 | In a cell | Meaning |
 |---|---|
-| `position: "a,b"` | relative to the top left corner of the cell; without a position an element is in that corner. A coordinate can also be `center` (centered in the cell by the size of the element), `e` or `e-8` (from the end of the cell: its width or height, minus 8), `c` or `c+4` (from its middle): enigma2's own position keywords, resolved against the cell. `center` alone centers in both directions. |
-| `size: "w,h"` | a coordinate can be `e`/`e-8` (the width or height of the cell, minus 8) or `50%` of it; without a size an element fills the cell. |
-| an `xmlinc` | gets no size it doesn't have itself (a part has its own params for that); its `width` and `height` params are written like a size: `e` (the size of the cell), `e-8`, `50%`. |
-| a `table` | is placed the same way, and without `width`/`height` it gets the size of the cell. |
+| `position: "a,b"` | relative to the top left corner of the cell. Without a position an element is in that corner. A value can also be `center` (centred in the cell, by the size of the element), `e` or `e-8` (from the end of the cell: its width or height, minus 8), or `c` or `c+4` (from its middle). `center` alone centres in both directions. |
+| `size: "w,h"` | a value can be `e` or `e-8` (the width or height of the cell, minus 8) or `50%` of it. Without a size an element fills the cell. |
+| an `include` | gets no size it doesn't have itself. Its `width` and `height` are written like a size: `e` (the size of the cell), `e-8`, `50%`. |
+| a `table` | is placed the same way, and without `width`/`height` it gets the size of the cell |
 
-Elements that are not drawn (`global`, `param`, `convert`, ...) are left as they are.
+Elements that are not drawn (`global`, `local`, `param`, `convert`, ...) are left as they are. Comments inside a table are not kept.
 
-### What it becomes
+**Loops and tables**
+- A `for` can make the rows or the cells of a table, and a cell can hold loops and other tables.
+- The loops are expanded first.
 
-The positions and sizes are written out as formulas (which the compiler evaluates) and folded where they are plain numbers. This table:
+**What it becomes**
+
+The table is replaced by its elements, with their positions and sizes worked out. This table:
 
 ```yaml
 - table:
@@ -127,29 +437,20 @@ The positions and sizes are written out as formulas (which the compiler evaluate
     spacing: "8"
     body:
       - row:
-          - cell: {children: [{widget: {name: "number", font: "md_title_large"}}]}
-          - cell: {children: [{widget: {name: "title", font: "md_title_large"}}]}
+          - cell: {children: [{widget: {name: "number", font: "$md_title_large"}}]}
+          - cell: {children: [{widget: {name: "title", font: "$md_title_large"}}]}
           - cell: {children: [{widget: {name: "icon", position: "center", size: "32,32"}}]}
 ```
 
-becomes (the `$variables` are then resolved by the compiler):
+becomes, for a `$width` of 1000:
 
 ```xml
-<widget font="md_title_large" name="number" position="0,0" size="85,45"/>
-<widget font="md_title_large" name="title" position="93,0" size="eval($width-85-60-2*8),45"/>
-<widget name="icon" position="eval(85+$width-85-60-2*8+2*8+(60-32)//2),6" size="32,32"/>
+<widget font="..." name="number" position="0,0" size="85,45"/>
+<widget font="..." name="title" position="93,0" size="839,45"/>
+<widget name="icon" position="954,6" size="32,32"/>
 ```
 
-A table that can't be laid out (no columns, a `*` without a `width`, too many cells in a row) is reported and left in the output as it is, so it fails further down instead of vanishing, like a malformed `for`. Tables are expanded after the loops, so a `for` can make the rows or the cells of a table, and a table can hold loops. Comments inside a table are not kept.
-
-### Tables in a template
-
-A table can also lay out the fields of a `TemplatedMultiContent(Ex)` template (the `fields` of a convert's `cell`, see [the `<convert>` template notation](#the-convert-template-notation)): its cells then hold `text`/`icon`/`rect`/`progress` fields, which get their position and size like an element (a `raw` field is left as it is). Two things differ from a table of elements:
-
-- `e` and `c` in such a field are the table's (from the end or the middle of the table cell), not the ones of `TemplatedMultiContentEx`.
-- A formula that isn't plain numbers is evaluated by Python when the list is drawn, where `/` gives a float, which a position or size of a template must not be. The table divides with `//`, and a formula of your own in a template should too.
-
-The easiest way to get such a template is a [`list`](#lists-list).
+A table that can't be laid out (no columns, a `*` without a `width`, too many cells in a row) is reported and left as it is.
 
 ### Drawing the tables: `zml2tablesvg`
 
@@ -157,32 +458,85 @@ The easiest way to get such a template is a [`list`](#lists-list).
 zml2tablesvg <.zml/.zmlinc file> [dst .svg file] [--size WxH] [-c commondir] [--srcdir dir]
 ```
 
-Draws the tables of a ZAML source as an SVG: every table, its rows and columns, and its cells as boxes, each labelled with its place (`r2c3`: row 2, column 3) and the line it is written on in the source, to find a cell in the file and the cell of a line in the file. A table in a cell of another one is drawn in another colour.
+This draws the tables of a source as an SVG: every table with its rows, columns and cells. Each cell is labelled with its place (`r2c3`: row 2, column 3) and the line it is written on in the source. A table in a cell of another one is drawn in another colour.
 
-- Only the tables are drawn, not what is in their cells (`zml2svg` draws that, see [Checking a layout](Skin-Design-Guide#checking-a-layout)); the tables in the template of a `list` aren't drawn.
-- The layout is the compiler's own: `--size` is the canvas and the `$width`/`$height` of a part (default: the size of its screen, else 1920x1080).
+- Only the tables are drawn, not what is in their cells: `zml2svg` draws that, see [Checking a layout](Skin-Design-Guide#checking-a-layout). The tables in the rows of a `list` aren't drawn.
+- `--size` is the canvas, and the `$width`/`$height` of a part (default: the size of its screen, else 1920x1080).
 - Without a destination the SVG is written next to the source, as `<name>.tables.svg`.
+
+## List templates: the `convert` cell
+
+A `Listbox` widget draws its rows with a `TemplatedMultiContent(Ex)` template. In enigma2 that template is a block of Python: `MultiContentEntry*` calls, `RT_*`/`BT_*` flags, fonts by their number. In ZAML it is the `cell` of the `convert`, a list of the fields of a row:
+
+```yaml
+- convert:
+    type: "TemplatedMultiContent"
+    cell:
+      itemHeight: 150
+      fonts: ["Regular;32", "Regular;20"]
+      fields:
+        - text:
+            position: "5,5"
+            size: "55,25"
+            font: "Regular;20"
+            flags: RT_HALIGN_LEFT|RT_VALIGN_CENTER
+            value: 0
+        - icon:
+            position: "0,5"
+            size: "35,35"
+            flags: BT_SCALE
+            value: 23
+        - progress:
+            position: "90,5"
+            size: "90,14"
+            value: -22
+            foreColor: "#bababa"
+```
+
+**The keys of a cell** are those of the template:
+- `itemHeight`, `fonts`, `selectionEnabled`, `scrollbarMode`, `itemWidth` and `orientation`.
+- `border`, e.g. `{width: 1, color: 0x595959, font: "Regular;20", flags: RT_VALIGN_CENTER}`.
+- `vars`, the local variables of `TemplatedMultiContentEx`.
+
+**The fields:**
+
+| Field | Template entry | Needed | Optional |
+|---|---|---|---|
+| `text` | `MultiContentEntryText` | `value` (its `text=`), `flags` | `font` (the font itself, not its number), `color`, `color_sel` |
+| `icon` | `MultiContentEntryPixmapAlphaBlend`, or `MultiContentEntryPixmapAlphaTest` with `variant: "AlphaTest"` | `value` (its `png=`) | `flags`, `backcolor` |
+| `rect` | `MultiContentEntryRectangle`: a filled, framed or rounded rectangle | | `backgroundColor`, `backgroundColorSelected`, `borderWidth`, `borderColor`, `borderColorSelected`, `cornerRadius`, `cornerEdges` |
+| `progress` | `MultiContentEntryProgress` | `value` (its `percent=`) | `borderWidth`, `foreColor`, `foreColorSelected`, `backColor`, `backColorSelected`, `cornerRadius`, `cornerEdges` |
+| `raw` | any call: `{call: Name, args: [...], kwargs: {...}}` | `call` | `args`, `kwargs`: what the call takes, e.g. for a `MultiContentEntryLinearGradient` |
+
+Every field except `raw` has a `position` and a `size`.
+
+- **`fonts`** is the template's list of fonts, in its order.
+  - A field's `font` becomes its number in that list.
+  - No entry is renumbered or dropped, even one no field uses.
+  - A font is written `"Family;Size"`; anything else, e.g. `parseFont(...)`, is written as `{call, args}`.
+- **`value`** is the index into the list's entries, as in the template (`text=0`, `png=23`).
+- **`position` and `size`** are `"x,y"` texts, like every other position. In a `TemplatedMultiContentEx` they can use its `e` and `c` and the names of `vars`: `position: "e-350,15"`.
+- **`vars`** is a list of bindings, in their order: `["ih = 70", "x1 = hspace//2+thumb_w+hspace"]`. A binding can be written with `=` or `:=`.
+- **A color from the list's entries** nests inside a color key: `color: {call: MultiContentTemplateColor, args: [24]}`.
+- **Values are Python strings**, except for `flags`, `call` and `direction`, which are code (constants, a function name).
+- **Several styles** (the `templates` of `TemplatedMultiContent`) are `cells`: a mapping from style names to cells that share one `fonts` list. A [`list`](#lists-list) writes them with `items`.
+
+A `convert` without `cell` or `cells` is an ordinary element, with its `text` inside it.
 
 ## Lists: `list`
 
-A list is a `Listbox` widget whose rows are drawn by a `TemplatedMultiContent` template, the row being a table. Instead of a template with a position and a size worked out for every field, the row is written as a table and its cells hold the fields:
+A list is a `Listbox` widget whose rows are tables. Instead of a template with a position and a size worked out for every field, the row is a [table](#tables-table) whose cells hold the [fields](#list-templates-the-convert-cell):
 
 ```yaml
 - list:
-    source: "streams"                      # every key but item(s), converter and fonts is an attribute of the widget
+    source: "streams"
     position: "0,261"
     size: "$width,7*$list_item_height"
-    itemCornerRadius: "$radius_item"
-    converter: "TemplatedMultiContent"     # the default; or COCTemplatedMultiContentEx, ...
     item:
-      height: "$list_item_height"          # the height of a row (the itemHeight of the template): needed
-      width: "$width"                      # the width of a row: by default the width of the list's size
-      padding: "$list_indent,0"            # around the table: "all", "left,right" or "left,right,top,bottom"
-      fonts: ["md_body_medium"]            # by default the fonts that the fields name, in their order
-      scrollbarMode: "showNever"           # the keys of the template: selectionEnabled, scrollbarMode, orientation,
-                                           # itemWidth, border, vars
-      columns: [65, "*", 32]               # the table of the row: columns, rows (by default one row of the whole
-      spacing: "10"                        # height), spacing and body, as in a table; its cells hold the fields
+      height: "$list_item_height"
+      padding: "$list_indent,0"
+      columns: [65, "*", 32]
+      spacing: "10"
       body:
         - row:
             - cell:
@@ -196,35 +550,54 @@ A list is a `Listbox` widget whose rows are drawn by a `TemplatedMultiContent` t
                   - icon: {position: "0,center", size: "32,32", flags: BT_SCALE, value: 6}
 ```
 
-It becomes a `<widget render="Listbox">` (`render` can be given) with a `<convert>` whose template holds the fields of the table. Without `width`, `fonts` and `scrollbarMode`, the example above becomes (the `$variables` are then resolved by the compiler):
+**The list**
+
+| Key | Meaning |
+|---|---|
+| `converter` | the type of the convert: `TemplatedMultiContent` (the default), `COCTemplatedMultiContentEx`, ... |
+| `fonts` | the fonts of the template (default: the fonts the fields name, in their order) |
+| `item` or `items` | the row: one style, or [several](#several-styles-items) |
+| any other key | an attribute of the widget: `source`, `position`, `size`, `itemCornerRadius`, ... (`render` is `Listbox` unless given) |
+
+**The item**
+
+| Key | Meaning |
+|---|---|
+| `height` | the height of a row (the `itemHeight` of the template): needed |
+| `width` | the width of a row (default: the width of the list's `size`) |
+| `padding` | the space around the table: `"all"`, `"left,right"` or `"left,right,top,bottom"` |
+| `selectionEnabled`, `scrollbarMode`, `orientation`, `itemWidth`, `border`, `vars` | the keys of the [template](#list-templates-the-convert-cell) |
+| `columns`, `rows`, `spacing`, `body` | the table of the row, as in a [table](#tables-table). `rows` is by default one row of the whole height. |
+
+The fields in the cells are placed like the elements in a table, with two differences:
+- `e` and `c` in a field are the cell's (from its end or its middle), not the ones of `TemplatedMultiContentEx`.
+- A formula that isn't plain numbers is evaluated by Python when the list is drawn, where `/` gives a fraction, which a template position must not be. The table divides with `//`, and a formula of your own in a list should too.
+
+A `raw` field is left as it is.
+
+The example becomes:
 
 ```xml
-<widget render="Listbox" source="streams" position="0,261" size="$width,eval(7*$list_item_height)">
+<widget render="Listbox" source="streams" position="0,261" size="...">
 	<convert type="TemplatedMultiContent">
 	{
 		"template": [
-			MultiContentEntryText(pos=($list_indent,0), size=(65,$list_item_height), font=0, flags=RT_HALIGN_RIGHT|RT_VALIGN_CENTER, text=2),
-			MultiContentEntryText(pos=($list_indent+75,0), size=(($width-$list_indent)-65-32-2*10,$list_item_height), font=0, flags=RT_HALIGN_LEFT|RT_VALIGN_CENTER, text=3),
-			MultiContentEntryPixmapAlphaBlend(pos=($list_indent+65+($width-$list_indent)-65-32-2*10+2*10,($list_item_height-32)//2), size=(32,32), png=6, flags=BT_SCALE),
+			MultiContentEntryText(pos=(...,0), size=(65,...), font=0, flags=RT_HALIGN_RIGHT|RT_VALIGN_CENTER, text=2),
+			MultiContentEntryText(pos=(...,0), size=(...,...), font=0, flags=RT_HALIGN_LEFT|RT_VALIGN_CENTER, text=3),
+			MultiContentEntryPixmapAlphaBlend(pos=(...,...), size=(32,32), png=6, flags=BT_SCALE),
 		],
 		"fonts": [parseFont("md_body_medium")],
-		"itemHeight": $list_item_height
+		"itemHeight": ...
 	}
 	</convert>
 </widget>
 ```
 
-A list item is expanded before the tables, so a `for` can make its rows or cells like in any other table, and a cell can hold another table (e.g. a row of two lines, each line a table of its own).
+A `for` can make the rows or cells of a list like those of any table, and a cell can hold another table (e.g. a row of two lines, each line a table of its own).
 
 ### Several styles: `items`
 
-A list with several styles (the `templates` of `TemplatedMultiContent`: the source of the list says which one is drawn, `default` otherwise) has `items` instead of `item`: a mapping of the style names to items like the one above, each with its own `height`, table, `selectionEnabled`, `scrollbarMode` and `itemWidth`.
-
-- There must be a `default` style.
-- `base: name` takes everything from an item above that the item doesn't give itself, e.g. a style that differs only in `selectionEnabled`.
-- The styles share one list of fonts: `fonts` of the list, by default the ones their fields name. A style with fonts of its own is an error.
-
-It becomes a convert with `cells`, one template per style:
+A list with several styles (the `templates` of `TemplatedMultiContent`: the source of the list says which style a row is drawn in, `default` otherwise) has `items` instead of `item`. `items` maps the style names to items like the one above, each with its own `height`, table, `selectionEnabled`, `scrollbarMode` and `itemWidth`:
 
 ```yaml
 - list:
@@ -236,70 +609,11 @@ It becomes a convert with `cells`, one template per style:
       notselected: {base: "default", selectionEnabled: false}
 ```
 
-A list without `item` or `items`, with both, or with `items` without a `default` style is reported and left in the output as it is.
+- There must be a `default` style.
+- `base: name` takes everything from another style that this one doesn't set itself.
+- The styles share one list of fonts: the list's `fonts`, by default the ones their fields name. A style with fonts of its own is an error.
 
-## The `<convert>` template notation
-
-A `<convert type="...">` block holding a `TemplatedMultiContent`/`TemplatedMultiContentEx` template is a Python dict literal, not markup — `RT_*`/`BT_*` flag algebra, `MultiContentEntry*` call names, and numeric font indices. In ZAML it is written as a `cell:` that describes what is shown in each row:
-
-```yaml
-cell:
-  itemHeight: 150
-  fonts:
-    - "Regular;32"
-    - "Regular;20"
-  border: {width: 1, color: 0x595959, font: "Regular;20", flags: RT_VALIGN_CENTER}
-  fields:
-    - text:
-        position: "5,5"              # pos=/size= written as the same "x,y" strings every other widget's position=/size= use
-        size: "55,25"
-        font: "Regular;20"          # the font itself (not its index in fonts), same font="..." syntax every other widget uses
-        flags: RT_HALIGN_LEFT | RT_VALIGN_CENTER
-        value: 0                    # text= of the template: the raw tuple index, see note below
-    - icon:
-        position: "0,5"
-        size: "35,35"
-        flags: BT_SCALE
-        value: 23                   # png= of the template
-    - progress:
-        position: "90,5"
-        size: "90,14"
-        value: -22                  # percent= of the template
-        foreColor: "#bababa"
-```
-
-- **Four field kinds cover the common entries**: `text` (a `MultiContentEntryText`), `icon` (a `MultiContentEntryPixmapAlphaBlend`, or `MultiContentEntryPixmapAlphaTest` with a `variant: "AlphaTest"` key), `rect` (a `MultiContentEntryRectangle`: a filled, framed or rounded rectangle, e.g. the track behind a progress bar, with `backgroundColor`, `backgroundColorSelected`, `borderWidth`, `borderColor`, `borderColorSelected`, `cornerRadius`, `cornerEdges`) and `progress` (a `MultiContentEntryProgress`, with `borderWidth`, `foreColor`, `foreColorSelected`, `backColor`, `backColorSelected`, `cornerRadius`, `cornerEdges`). Anything else (`LinearGradient*`, `ProgressPixmap`, or a call with other arguments) is a `raw` field, the call as `{call, args?, kwargs?}` described below — any call can be written that way. A `text` field's `font:` is itself optional — some plugins omit `font=` and let enigma2 default it, and then it is simply left out.
-- **`cell.fonts` is the template's `"fonts"` list, in its order**: the `font=N` of the template is a position in it, so an entry is never renumbered or dropped, even one no field uses (something outside this `<convert>` block may rely on it). A plain two-arg `gFont(family, size)` entry is written as the same `"Family;Size"` string every `font:` reference elsewhere uses (as above); anything else (e.g. `parseFont(...)`) is written in the verbose `{call, args}` form, inside `fonts:`.
-- **`cell.vars` is `TemplatedMultiContentEx`'s local-variable feature** — some plugins declare a `"var": (name := expr, ...)` tuple of walrus-bound values ahead of `"template"` and reference them throughout its `pos=`/`size=` expressions (grid math shared across several rows/columns, computed once). Written as an ordered list of the exact binding text, since order matters (a later binding can reference an earlier one by name) and the right-hand side is an arbitrary Python expression, not typed data. Each entry accepts either `name := expr` or the more natural-looking `name = expr` — always written as `:=` in the template, the only valid syntax inside the `"var": (...)` tuple literal itself:
-
-  ```yaml
-  cell:
-    vars:
-      - "ih = 70"
-      - "hspace = 10"
-      - "x1 = hspace//2+thumb_w+hspace"
-    fields:
-      - icon:
-          position: "hspace//2,(ih-thumb_h)//2"   # position:/size: freely mix var names, literals, and grid math
-          size: "thumb_w,thumb_h"
-          ...
-  ```
-
-- **`MultiContentTemplateColor(n)` nests inside a color-ish key**: `color: {call: MultiContentTemplateColor, args: [24]}`.
-- **Not in scope**: resolving `value: 0` to a semantic name (`value: startHM`) — that needs a per-plugin tuple-index mapping (e.g. a screen's own `Index.py`) the compiler has no generic way to discover, so `value:` stays the raw index/literal, the same information `text=`/`png=`/`percent=` hold.
-
-- **Every entry factory is covered the same generic way** — `Text`, `Pixmap`, `PixmapAlphaTest`, `PixmapAlphaBlend`, `Progress`, `ProgressPixmap`, `Rectangle`, `LinearGradient`, `LinearGradientAlphaBlend` (the complete list in `Components/MultiContent.py`) — the `call` name is just emitted as-is.
-- **`TemplatedMultiContentEx`'s `e`/`c` grid variables work in `pos=`/`size=` arithmetic** (and inside a domain field's `position:`/`size:`): `position: "e-350,15"`.
-- **Kwarg values are quoted strings by default** (real Python string literals) — *except* `flags`, `call`, and `direction`, the three keys that hold code (`RT_*`/`BT_*`/`GRADIENT_*` constants, a callable name) rather than data. This is decided by key name, not by how the value was written: ZAML does not tell a quoted string from a bare one.
-
-## Formatting conventions
-
-The compiler and `xmlpretty` write a `<convert>` block's Python-source body the same way:
-
-- `pos=(x,y)`/`size=(w,h)` tuples, `gFont(family,size)` calls, and `flags` OR-chains (`A|B`) stay **tight** — no space after the comma or around `|` — even though every other comma (between kwargs, between list items) does get a space. This matches how these are overwhelmingly hand-written across the real plugins in this codebase.
-- Strings always use `"`, never `'`.
-- `"key": value` object pairs (`itemHeight`, `fonts`, ...) always have a space after the colon.
-- A convert body written as text (e.g. of a plugin-specific type with extra top-level keys) gets its outer indentation normalized — the opening `{`/closing `}` line up with the `<convert>` tag itself, one level deeper for its own keys — without touching a single character of content it doesn't understand.
+A list without `item` or `items`, with both, or with `items` but without a `default` style, is reported and left as it is.
 
 ## Tools
 
@@ -307,6 +621,6 @@ The compiler and `xmlpretty` write a `<convert>` block's Python-source body the 
 |---|---|---|
 | `zmlcompile` | `zmlcompile <domain> [srcbase] [dstbase] [cmnbase]` | compile the skins of a plugin (see [Getting started](Getting-Started)) |
 | `xmlcompilescreen` | `xmlcompilescreen <domain> <screen_file or screen name> [srcbase] [dstbase] [cmnbase]` | compile one screen into the skin of the last full compile |
-| `zml2xml` | `zml2xml <.zml/.zmlinc file> [dst .xml/.xmlinc]` | convert one file to XML (`.zml` → `.xml`, `.zmlinc` → `.xmlinc`, next to the source without a dst), e.g. to see what a table or a list becomes; its `$variables` and includes are left for the compiler |
+| `zml2xml` | `zml2xml <.zml/.zmlinc file> [dst .xml/.xmlinc]` | convert one file to XML, e.g. to see what a table or a list becomes. Its variables and includes are left for the compiler. |
 | `zml2svg` | `zml2svg <file> [dst .svg] [--size WxH] ...` | draw the layout of a source (see [Checking a layout](Skin-Design-Guide#checking-a-layout)) |
 | `zml2tablesvg` | `zml2tablesvg <.zml/.zmlinc file> [dst .svg] [--size WxH] ...` | draw the tables of a source ([above](#drawing-the-tables-zml2tablesvg)) |

@@ -27,14 +27,19 @@ screen:
   name: "About"
   position: "fill"
   children:
-    - xmlinc:
-        file: "screenpart_Window"                       # 1. the frame, centred on the screen ...
+    - include:
+        # 1. the frame, centred on the screen ...
+        file: "screenpart_Window"
         position: "center"
-        size: "$window_large_width,$window_large_height"       #    ... in the size of its kind
-        window_inset_x: "$window_large_body_x"                 #    ... with header and footer in line with the body
-    - xmlinc:
-        file: "screenpart_AboutBody"                    # 2. the body ...
-        position: "$window_large_body_x,$window_large_body_y"  #    ... where the frame says it is
+        #    ... in the size of its kind
+        size: "$window_large_width,$window_large_height"
+        #    ... with header and footer in line with the body
+        window_inset_x: "$window_large_body_x"
+    - include:
+        # 2. the body ...
+        file: "screenpart_AboutBody"
+        #    ... where the frame says it is
+        position: "$window_large_body_x,$window_large_body_y"
         size: "$window_large_body_width,$window_large_body_height"
 ```
 
@@ -95,10 +100,10 @@ In the Cockpit skins the frames are used like this: a list or a form is a `Mediu
 | fill the height | `size: "...,$height"` or `$height-N` below something of height `N` |
 | stick to the right edge | `position: "$width-170,0"` |
 | stick to the bottom edge | `position: "0,$height-25"` |
-| N equal columns | `position: "eval($i*$width/N),0"`, `size: "eval($width/N),..."` (division is integer division) |
+| N equal columns | `position: "$i*$width/N,0"`, `size: "$width/N,..."` (division is whole-number division) |
 | a fixed offset from the origin | plain numbers: `position: "0,64"` |
 
-A formula that uses a variable (`$width-170`) is evaluated by the compiler; `eval(...)` around it says the same explicitly. Write the *design*, not the arithmetic of the current window: `$height-25` says "the pager is at the bottom", `1170` says nothing.
+A formula that uses a variable (`$width-170`) is evaluated by the compiler. Write the *design*, not the arithmetic of the current window: `$height-25` says "the pager is at the bottom", `1170` says nothing.
 
 **Fixed sizes are for things that have one**: an icon (`150,150`), a button, a poster (`468,675`), the height of a text line or of `13*45` list rows. Anything that is "as wide as the screen", "as high as what is left" or "one third" is written with `$width`/`$height`.
 
@@ -117,7 +122,7 @@ An element that is *not* body content is written in the screen, in the coordinat
 
 ## Parts inside a body
 
-A body may include parts (`<xmlinc>`): a cell, a pager, a block repeated in several screens. The rules are those of the compiler, but a few matter for the design:
+A body may include parts (`include`): a cell, a pager, a block repeated in several screens. The rules are those of the compiler, but a few matter for the design:
 
 - `position=` of the include is added to everything in the part, `size=` sets `$width`/`$height` **for the part**. A part is adaptive only if it *uses* them: `size: "$width,25"` is, `size: "1350,25"` is not, and then the `size=` of the include does nothing.
 - Other attributes of an include are variables of the part. `screenpart_ListPager` is sized by `width="1350"` (it says `size: "$width,25"`) and takes the list it pages from `connection="list"`. Give such a part its width explicitly; do not rely on whatever `$width` was left over.
@@ -131,14 +136,14 @@ A body may include parts (`<xmlinc>`): a cell, a pager, a block repeated in seve
 A dialog is a window the screen sizes itself, with `dialog_width` and `dialog_height` on the include of the frame (and `size=` taken from them, as `size=` comes last of the attributes). A global variable cannot depend on those (it is evaluated before any screen exists), so the dialog's body rectangle is given as an origin and as the amounts the body is *smaller* than the dialog:
 
 ```yaml
-    - xmlinc:
+    - include:
         file: "screenpart_Window"
         position: "510,365"
         dialog_height: "350"
         dialog_width: "900"
         size: "$dialog_width,$dialog_height"
         window_inset_x: "$window_dialog_body_x"
-    - xmlinc:
+    - include:
         file: "screenpart_PiconDownloadProgressBody"
         position: "$window_dialog_body_x,$window_dialog_body_y"
         size: "$dialog_width-$window_dialog_trim_x,$dialog_height-$window_dialog_trim_y"
@@ -158,8 +163,8 @@ A dialog is a window the screen sizes itself, with `dialog_width` and `dialog_he
       range: [0, 5]
       body:
         - widget:
-            position: "eval($i*$width/6),206"
-            size: "eval($width/6),$height-206"
+            position: "$i*$width/6,206"
+            size: "$width/6,$height-206"
             source: "list$i"
   ```
 
@@ -248,7 +253,8 @@ In the picture the label stops about 40 px above the pager. Change the body:
 - widget:
     name: "AboutScrollLabel"
     position: "0,0"
-    size: "$width,$height-30"      # was: "$width,726"
+    # was: "$width,726"
+    size: "$width,$height-30"
 ```
 
 draw again, and the box now ends just above the pager, whatever the size of the window is. Because the picture is made of the sources, a wrong guess costs nothing and there is nothing to deploy.
@@ -283,7 +289,7 @@ When you do not know the numbers, open the SVG in a vector editor (Inkscape), mo
 
 - **A typo in an attribute name is not an error.** `pposition="135,160"` compiled and ran, with a widget at `0,0`. A compiled skin of widgets without a `position` is worth a look.
 - **A widget taller than its window** spills over the footer; one wider than the window is cut by the display. The body check above finds them.
-- **A list whose height is not a multiple of its `itemHeight`** shows whole rows only and leaves the rest as a blank strip at the bottom (a list of 635 pixels with 45 pixel rows shows 14 rows and 5 pixels of nothing). The opposite is worse: a list of 703 pixels with 141 pixel rows clips the fifth row. Write the height as rows times the row height: the standard row is `$list_item_height` (45), a global of `lists.zmlinc`, so `size="$width,13*$list_item_height"` is 13 rows and a change of the row height cannot leave a half row. Where the list fills the body, make the height a whole number of rows: `size="$width,eval(($height-206)/140*140)"`. The same goes for a cell that has its own width and height in a `TemplatedMultiContent`-like convert (TVMagazineCockpit): derive them from the list (`width="eval($width/6)"`) instead of repeating the pixels of an older frame.
+- **A list whose height is not a multiple of its `itemHeight`** shows whole rows only and leaves the rest as a blank strip at the bottom (a list of 635 pixels with 45 pixel rows shows 14 rows and 5 pixels of nothing). The opposite is worse: a list of 703 pixels with 141 pixel rows clips the fifth row. Write the height as rows times the row height: the standard row is `$list_item_height` (45), a global of `lists.zmlinc`, so `size: "$width,13*$list_item_height"` is 13 rows and a change of the row height cannot leave a half row. Where the list fills the body, make the height a whole number of rows: `size: "$width,($height-206)/140*140"`. The same goes for a cell that has its own width and height in a `TemplatedMultiContent`-like convert (TVMagazineCockpit): derive them from the list (`width: "$width/6"`) instead of repeating the pixels of an older frame.
 - **Numbers that belong to the frame** (`96` as a top margin, `1696` as the width of the window) in a screen. They are the reason the same window looks different in two screens.
 - **A part without `$width`/`$height` included with a `size=`.** The size is ignored; the part is as big as it is.
 - **`$width` that is "whatever was left over"** from an earlier include. Pass `width=` or `size=` to every part that needs one.
