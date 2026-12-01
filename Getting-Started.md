@@ -59,7 +59,3 @@ xmlcompilescreen <domain> <screen_file | screen name> [srcbase] [dstbase] [cmnba
 ```
 
 A screen name (not `screen_...`) is the screen of that name wherever the skin defines it, e.g. a member of a `screenfamily`. The other screens are not touched, so a change somewhere else (the globals, a part several screens include) needs a full compile.
-
-## One file
-
-`zml2xml <.zml/.zmlinc file> [dst .xml/.xmlinc]` converts a single file to XML, with its loops, tables and lists expanded, to see what they become; `zml2svg` draws its layout (see [Checking a layout](Skin-Design-Guide#checking-a-layout)).
