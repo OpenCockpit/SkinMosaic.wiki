@@ -17,11 +17,10 @@ All plugins share the same compiler and the same `Common` directory of reusable 
 
 ```mermaid
 flowchart TD
-    SKIN["skin.zml<br/>the skin: what it includes"] -->|zml2xml| XMLINC{{"xmlinc<br/>the compiler"}}
-    PARTS[".zmlinc<br/>screens, bodies, parts"] -->|"zml2xml, when included"| XMLINC
-    COMMON[("Common/<br/>shared .zmlinc building blocks")] -->|"zml2xml, when included"| XMLINC
-    XMLINC --> FLAT["flat XML<br/>compiled, unformatted"]
-    FLAT -->|xmlpretty| FINAL(["skin.xml<br/>what enigma2 loads"])
+    SKIN["skin.zml<br/>the skin: what it includes"] --> XMLINC{{"zmlcompile<br/>the compiler"}}
+    PARTS[".zmlinc<br/>screens, bodies, parts"] --> XMLINC
+    COMMON[("Common/<br/>shared .zmlinc building blocks")] --> XMLINC
+    XMLINC --> FINAL(["skin.xml<br/>compiled, what enigma2 loads"])
 ```
 
 ## Pages
