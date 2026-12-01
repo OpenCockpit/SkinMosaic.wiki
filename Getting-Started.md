@@ -39,7 +39,7 @@ flowchart LR
     CMN -.->|included| DST
 ```
 
-- **An include is looked up in src first, then in cmn**: in the plugin's `src/skin/<skin>`, in its `src/skin`, in `Common/src/skin/<skin>`, in `Common/src/skin`. A plugin overrides a shared building block by placing a `.zmlinc` of the same name in its own skin directory.
+- **An include is looked up in src first, then in cmn**, so a plugin overrides a shared building block by placing a `.zmlinc` of the same name in its own skin directory (see [Where an include is found](ZAML-Compiler#where-an-include-is-found)).
 - **A skin variant is compiled if its directory exists in dst**: `zmlcompile` goes through the directories of `<dstbase>/<domain>/src/skin` and compiles the ones that have a `skin.zml` in src.
 - **Only dst is packaged**: the package of a plugin installs its compiled `skin.xml` (and images), not the ZAML sources.
 - **SkinForge** itself is in `$HOME/git/dev/SkinForge`, on the `PATH`.
@@ -48,13 +48,7 @@ The base directories default to `$HOME/git/dev` (src and cmn) and `$HOME/git/rel
 
 ## How a skin is compiled
 
-For every skin variant of the plugin (the directories of `src/skin`, e.g. `default`), `zmlcompile`
-
-1. converts `skin.zml` to `skin.xml` with `zml2xml`, when `skin.zml` changed or there is no `skin.xml` yet. This `skin.xml` is the list of what the skin includes: its globals and its screens.
-2. compiles it with the compiler (`xmlinc`, see [The ZAML compiler](ZAML-Compiler)) into the `skin.xml` of the destination tree. Each `.zmlinc` the skin includes (its screens, their bodies and parts, the shared building blocks of `Common`) is converted when the compiler reaches it, in a temporary directory; nothing is written next to the sources.
-3. replaces `%PLUGIN%` with the plugin's name and formats the result with `xmlpretty`.
-
-The result is the flat `skin.xml` enigma2 loads.
+For every skin variant of the plugin (the directories of `src/skin`, e.g. `default`), `zmlcompile` converts `skin.zml` and compiles it, with everything it includes, into the flat `skin.xml` of the dst tree. [The ZAML compiler](ZAML-Compiler#how-a-skin-is-compiled) describes the steps.
 
 ## Compiling one screen
 

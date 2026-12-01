@@ -61,6 +61,35 @@ ZAML uses the part of YAML that a skin needs:
 - Anything else in YAML (anchors, `>` folded text, several documents in a file) is not understood.
 - Quote positions, sizes, and texts that contain a `:`, a `#` or a `,`: `position: "0,0"`.
 
+### Short and long form
+
+A short mapping `{...}` or a short list `[...]` is the same thing as the long form, written on one line. These are the same color:
+
+```yaml
+- color: {name: "md_surface", value: "#00121212"}
+```
+
+```yaml
+- color:
+    name: "md_surface"
+    value: "#00121212"
+```
+
+and these the same columns:
+
+```yaml
+columns: [85, "*", 60]
+```
+
+```yaml
+columns:
+  - 85
+  - "*"
+  - 60
+```
+
+The forms can be mixed, e.g. a widget in the long form whose children are elements in the short form. Only the `range` and `values` of a [`for`](#loops-for) have to be short lists. The short form suits an element with a few attributes. The long form suits one with many attributes or nested children, and it is needed for comments, which are lines of their own.
+
 ## Elements
 
 An element is a mapping: its name, its attributes as keys, and the elements inside it as a `children` list:
@@ -206,7 +235,7 @@ An `include` is replaced by the content of the file it names:
   - `center`, `center,N` or `N,center` centres the included content (its `$child_width` x `$child_height`) on the screen.
 - **`size`** (or `width` and `height`) is the size the part gets: `$width` and `$height` inside it. They are put back when the include is done.
 - **Any other key** is a variable inside the included file: `connection: "list"` is `$connection` there.
-- **After the include**, `$child_width` and `$child_height` are the size of what the file contained. The include's own `position` can use them: `position: "($screen_width-$child_width)/2,150"` centres it horizontally.
+- **After the include**, `$child_width` and `$child_height` are the size of what the file contained (the right and bottom edge of its elements, in its own coordinates). The include's own `position` can use them: `position: "($screen_width-$child_width)/2,150"` centres it horizontally. Every include sets them again, so they belong to the include just done.
 
 What the included file can be:
 
@@ -254,6 +283,7 @@ screen:
 
 - In a screen that places a frame, everything else is positioned relative to the frame's top left corner. The screen's own coordinates don't repeat the frame's offset.
 - An element that belongs to the screen rather than to the frame says `origin: "screen"`. Its position is then taken as written, and `origin` is not written to the output.
+- A frame can also be placed at a fixed position (`position: "252,111"`); the content follows it.
 - A screen that includes another screen that places a frame gets the same origin.
 
 ## Screen families
@@ -326,9 +356,10 @@ The conditions are about the attributes the element sets in its own source:
 - `else` only works after an `if` with a single condition. The opposite of `a and b` would need an "or", so write `if not ...` blocks instead. A block can hold one `else`, because the keys of a mapping are unique.
 - When several defaults apply to an element, the one with more conditions wins. Between equally specific ones, the one declared last wins.
 - A condition that can't be read, or an `else` without a usable `if`, is reported and the block is left out, so it can never turn into a default for every element.
-- Files with `Summary` in their name get no defaults.
+- A default applies to the elements after the file that declares it has been included, in every screen; it is matched by the element's name (`widget`, `screen`, ...) and its conditions only.
+- Files with `Summary` in their name (the screens of the display) get no defaults of the main skin. A display skin declares its own in `display_defaults.zmlinc`.
 
-[The ZAML compiler](ZAML-Compiler#what-it-resolves) describes how the defaults are applied and reported.
+[The ZAML compiler](ZAML-Compiler#default-widgets) describes how the defaults are applied and reported.
 
 ## Loops: `for`
 
@@ -555,7 +586,7 @@ A list is a `Listbox` widget whose rows are tables. Instead of a template with a
 | Key | Meaning |
 |---|---|
 | `converter` | the type of the convert: `TemplatedMultiContent` (the default), `COCTemplatedMultiContentEx`, ... |
-| `fonts` | the fonts of the template (default: the fonts the fields name, in their order) |
+| `fonts` | the fonts of the template (default: the fonts the fields name, in their order). With a single `item` they can also be given to the item, but not to both. |
 | `item` or `items` | the row: one style, or [several](#several-styles-items) |
 | any other key | an attribute of the widget: `source`, `position`, `size`, `itemCornerRadius`, ... (`render` is `Listbox` unless given) |
 
