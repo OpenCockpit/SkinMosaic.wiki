@@ -8,7 +8,7 @@ The language itself (elements, variables, formulas, includes, parameters, frames
 
 `zmlcompile` (see [Getting started](Getting-Started)) compiles every skin variant of a plugin in these steps:
 
-1. **`skin.zml` is converted** to the `skin.xml` next to it, when `skin.zml` changed or there is no `skin.xml` yet. This expands the [loops](Authoring-in-ZAML#loops-for), [lists](Authoring-in-ZAML#lists-list), [tables](Authoring-in-ZAML#tables-table), [stacks](Authoring-in-ZAML#stacks-vbox-and-hbox) and [pagers](Authoring-in-ZAML#page-indicator-pager), again and again until none is left.
+1. **`skin.zml` is converted** to the `skin.xml` next to it, on every build. This expands the [loops](Authoring-in-ZAML#loops-for), [lists](Authoring-in-ZAML#lists-list), [tables](Authoring-in-ZAML#tables-table), [stacks](Authoring-in-ZAML#stacks-vbox-and-hbox) and [pagers](Authoring-in-ZAML#page-indicator-pager), again and again until none is left.
 2. **The compiler works through `skin.xml` from the top.** When it reaches an `include`, it finds the part (see [Where an include is found](#where-an-include-is-found)), converts its `.zmlinc` the same way and works through it, then goes on after the include. The converted parts are kept in a temporary directory; nothing is written next to the sources.
 3. **Each element is resolved:**
    - its variables are replaced and its formulas evaluated;
