@@ -5,7 +5,7 @@ ZAML (Zenith Advanced Markup Language) is the language a SkinForge skin is writt
 - includes with parameters, and relative positions;
 - frames, screen families and default widgets;
 - list templates written as fields;
-- loops, tables, and lists whose rows are tables.
+- loops, tables, stacks, and lists whose rows are tables.
 
 The compiler turns a skin written in ZAML into the flat XML enigma2 loads (see [The ZAML compiler](ZAML-Compiler)).
 
@@ -24,8 +24,10 @@ This page goes from the simplest constructs to the most complex ones. Where it h
 - [Default widgets](#default-widgets)
 - [Loops: `for`](#loops-for)
 - [Tables: `table`](#tables-table)
+- [Stacks: `vbox` and `hbox`](#stacks-vbox-and-hbox)
 - [List templates: the `convert` cell](#list-templates-the-convert-cell)
 - [Lists: `list`](#lists-list)
+- [Page indicator: `pager`](#page-indicator-pager)
 - [Tools](#tools)
 
 ## Files
@@ -431,6 +433,7 @@ It works out where every cell is, and its cells hold elements that are placed re
 | `columns` | the column widths: a number, a formula, or `*` for the rest. `"2*"` takes twice as much of the rest as `"*"`. |
 | `rows` | the row heights, the same way. Rows beyond the list have the height of its last entry. |
 | `spacing` | the space between the columns and between the rows: `"8,4"`, or `"8"` for both |
+| `padding` | the space around the cells, inside `width` x `height`: `"all"`, `"left,right"` or `"left,right,top,bottom"` |
 | `body` | the rows: `- row:`, each a list of `- cell:` |
 
 **Rows and cells**
@@ -448,7 +451,8 @@ Each element in a cell's `children` is placed in the cell (what that element its
 | `position: "a,b"` | relative to the top left corner of the cell. Without a position an element is in that corner. A value can also be `center` (centred in the cell, by the size of the element), `e` or `e-8` (from the end of the cell: its width or height, minus 8), or `c` or `c+4` (from its middle). `center` alone centres in both directions. |
 | `size: "w,h"` | a value can be `e` or `e-8` (the width or height of the cell, minus 8) or `50%` of it. Without a size an element fills the cell. |
 | an `include` | gets no size it doesn't have itself. Its `width` and `height` are written like a size: `e` (the size of the cell), `e-8`, `50%`. |
-| a `table` | is placed the same way, and without `width`/`height` it gets the size of the cell |
+| a `table`, `vbox`, `hbox` | is placed the same way, and without `width`/`height` it gets the size of the cell |
+| a list (a [`list`](#lists-list), or a widget with an `itemHeight`) | without a size it fills the width of the cell, and its height is rounded down to a whole number of rows, so there is no half row at the bottom. `size: "e,e"` gives it the whole height; `size: "e-175,fit"` a narrower list with fitted rows. |
 
 Elements that are not drawn (`global`, `local`, `param`, `convert`, ...) are left as they are. Comments inside a table are not kept.
 
@@ -494,6 +498,38 @@ This draws the tables of a source as an SVG: every table with its rows, columns 
 - Only the tables are drawn, not what is in their cells: `zml2svg` draws that, see [Checking a layout](Skin-Design-Guide#checking-a-layout). The tables in the rows of a `list` aren't drawn.
 - `--size` is the canvas, and the `$width`/`$height` of a part (default: the size of its screen, else 1920x1080).
 - Without a destination the SVG is written next to the source, as `<name>.tables.svg`.
+
+## Stacks: `vbox` and `hbox`
+
+Many tables have only one column or one row. A `vbox` stacks its items one below the other, an `hbox` side by side, without rows and cells:
+
+```yaml
+- vbox:
+    width: "$width"
+    height: "$height"
+    padding: "8"
+    spacing: 2
+    body:
+      - widget: {name: "title", font: "$md_title_large", height: 45}
+      - space: 12
+      - widget: {name: "text", font: "$md_body_medium", height: "*"}
+      - include: {file: "screenpart_Pager", height: 25, connection: "list"}
+```
+
+| Key | Meaning |
+|---|---|
+| `position`, `width`, `height`, `padding` | as for a [table](#tables-table) |
+| `spacing` | the space between neighbouring items (default 0) |
+| `body` | the items |
+
+**The items**
+- Every item says its size in the direction of the stack: `height` in a `vbox`, `width` in an `hbox`. It is a number, a formula, `*` or `2*`, like a row of a table.
+- In the other direction an item fills the box. An element can be narrower: `width: "e-20"` in a `vbox`.
+- `position` and `size` are relative to the item's place, as in a table cell, and lists fit their rows the same way.
+- `- space: 12` is a gap of its own. It replaces the `spacing` at that place; it does not add to it.
+- Several elements in one place are a `- cell:` with `children`, e.g. `- cell: {height: "*", children: [...]}`.
+- An `include` is given the `width` and `height` of its place, so the part needs no sizes written. A part that declares parameters has to declare `width` and `height`.
+- Boxes, tables and lists can be items.
 
 ## List templates: the `convert` cell
 
@@ -645,6 +681,38 @@ A list with several styles (the `templates` of `TemplatedMultiContent`: the sour
 - The styles share one list of fonts: the list's `fonts`, by default the ones their fields name. A style with fonts of its own is an error.
 
 A list without `item` or `items`, with both, or with `items` but without a `default` style, is reported and left as it is.
+
+## Page indicator: `pager`
+
+A list with `pager: true` gets the page indicator of the skin below it: the part `screenpart_Pager`, connected to the list.
+
+```yaml
+- vbox:
+    width: "$width"
+    height: "$height"
+    body:
+      - list:
+          source: "list"
+          height: "*"
+          pager: true
+          item: {height: 45, columns: ["*"], body: [...]}
+```
+
+The space of the list (its cell or place, or, outside of a table or box, its own `size`) is shared: the list is a whole number of rows high, and the indicator is below it. For a space 790 high with rows of 45, the list is 16 rows (720) and the indicator is in the middle of the 70 pixels that are left.
+
+`pager` can also be a mapping:
+
+| Key | Meaning |
+|---|---|
+| `align` | `center` (default): in the middle of what is left below the rows; `bottom`: at the bottom edge of the space; `list`: right under the last row |
+| `height` | the height of the indicator (default 25) |
+| `gap` | the least space between the rows and the indicator (default 2) |
+| `maxPages` | the number of pages up to which there is a dot for each page |
+
+- It works on a [`list`](#lists-list) and on a widget enigma2 fills (`config`, `menu`, ...). The list needs a `name` or a `source`.
+- The row height has to be in the source: the `height` of the list's item, or an `itemHeight` on the widget. A row height that only the default widgets give is not known when the list is laid out.
+- The list is placed by numbers, not by `center`, `e`, `c` or `%`.
+- Where something else is between the list and its indicator (a description, a status line), use a `vbox` and include `screenpart_Pager` as an item of its own.
 
 ## Tools
 
