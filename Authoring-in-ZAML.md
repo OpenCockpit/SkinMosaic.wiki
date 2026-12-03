@@ -1,6 +1,6 @@
 # Authoring in ZAML
 
-ZAML (Zenith Advanced Markup Language) is the language a SkinForge skin is written in. It describes the elements of an enigma2 skin (screens, widgets, labels, pixmaps, ...) in a YAML syntax. It adds what a plain enigma2 skin does not have:
+ZAML (Zenith Advanced Markup Language) is the language a SkinForge skin is written in. It describes the elements of an enigma2 skin (screens, widgets, labels, pixmaps, ...) as nested keys and values. It adds what a plain enigma2 skin does not have:
 - variables and formulas;
 - includes with parameters, and relative positions;
 - frames, screen families and default widgets;
@@ -44,7 +44,7 @@ The usual names are:
 
 ## Syntax
 
-ZAML uses the part of YAML that a skin needs:
+The syntax of ZAML is small:
 
 | Syntax | Example |
 |---|---|
@@ -60,7 +60,7 @@ ZAML uses the part of YAML that a skin needs:
 
 - Indentation is spaces. A tab is an error, except inside a `|` block.
 - A comment is a line of its own: a `#` after a value is part of the value.
-- Anything else in YAML (anchors, `>` folded text, several documents in a file) is not understood.
+- Nothing else is understood: no anchors, no `>` folded text, no several documents in one file.
 - Quote positions, sizes, and texts that contain a `:`, a `#` or a `,`: `position: "0,0"`.
 
 ### Short and long form

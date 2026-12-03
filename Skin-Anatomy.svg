@@ -110,7 +110,7 @@
     <text x="872" y="100">you write only <tspan font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12">title="&#8230;"</tspan></text>
 
     <text x="872" y="204" font-size="16" font-weight="700">Body <tspan fill="#1e7a3a" font-weight="600" font-size="13">&#183; screen</tspan></text>
-    <text x="872" y="224" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12">screenpart_&lt;Screen&gt;Body.ymlinc</text>
+    <text x="872" y="224" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12">screenpart_&lt;Screen&gt;Body.zmlinc</text>
     <text x="872" y="244">included at the body rectangle of the frame:</text>
     <text x="872" y="262" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12">$window_&lt;f&gt;_body_x, _body_y</text>
     <text x="872" y="280" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12">$window_&lt;f&gt;_body_width, _body_height</text>
@@ -123,8 +123,8 @@
 
   <!-- legend and caption -->
   <rect x="24" y="519" width="14" height="14" rx="3" fill="#a8c7fa"/>
-  <text x="46" y="531" font-size="13" fill="#1f2328"><tspan font-weight="700">Frame</tspan> &#8211; screenpart_Window.ymlinc (Common): draws the window, the header and the footer</text>
+  <text x="46" y="531" font-size="13" fill="#1f2328"><tspan font-weight="700">Frame</tspan> &#8211; screenpart_Window.zmlinc (Common): draws the window, the header and the footer</text>
   <rect x="24" y="543" width="14" height="14" rx="3" fill="#81c995"/>
-  <text x="46" y="555" font-size="13" fill="#1f2328"><tspan font-weight="700">Screen</tspan> &#8211; your files: screen_&lt;Name&gt;.ymlinc (frame + body include) and screenpart_&lt;Name&gt;Body.ymlinc</text>
-  <text x="24" y="578" font-size="12" fill="#59636e">&#60;f&#62; = small, medium, wide, large or full. The paddings and sizes are variables of frames.ymlinc, so one number changes every screen of a frame.</text>
+  <text x="46" y="555" font-size="13" fill="#1f2328"><tspan font-weight="700">Screen</tspan> &#8211; your files: screen_&lt;Name&gt;.zmlinc (frame + body include) and screenpart_&lt;Name&gt;Body.zmlinc</text>
+  <text x="24" y="578" font-size="12" fill="#59636e">&#60;f&#62; = small, medium, wide, large or full. The paddings and sizes are variables of frames.zmlinc, so one number changes every screen of a frame.</text>
 </svg>
