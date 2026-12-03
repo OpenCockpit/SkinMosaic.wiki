@@ -216,7 +216,6 @@ xml2svg <skin.xml | .xmlinc> [dst .svg] [--size WxH] ...                        
 - The tables of a ZAML source (rows, columns and cells, each with its place and its line in the source) are drawn by `zml2tablesvg`, see [Drawing the tables](Authoring-in-ZAML#drawing-the-tables-zml2tablesvg).
 - A `.zmlinc` is converted on the fly. Includes are looked up in the directory of the source and then in the shared `Common/src/skin/<skin>` and `Common/src/skin` (`-c` overrides it); the shared `fonts`, `colors`, `radii` and `frames` are included automatically. A part drawn on its own (no `<screen>`) is given the canvas with `--size`.
 - Every box shows `#<n>`: the **line of the element in its ZAML source**. If the screen is made of several files (frame, body, parts), the id is `file:line`, and the legend in the header of the SVG names the files (`1=screenpart_WindowBase.zmlinc 5=screenpart_AboutBody.zmlinc`). The same information is in the tooltip of a box and in its `data-src` attribute. Elements that do not come from a ZAML source have no id.
-- **In a file with a table, box, loop or list the number is not the line in the file**: it counts the lines of the source after these have been expanded. Search that file for the element's name instead; `zml2tablesvg` gives the cells with their lines in the file.
 - Labels do not overlap: they are drawn above all boxes with a halo, small boxes first; a label that does not fit inside its box is shortened, then reduced to the id, then put next to the box.
 - An unknown `$variable` is reported only where it matters, in a `position` or a `size`.
 
@@ -232,15 +231,15 @@ A refactoring of a skin must not change what is drawn, except where it is meant 
 
 ## Changing a skin with the SVGs
 
-The SVG of a screen is more than a picture: every box knows which element of which source it was drawn from, and the picture is made in seconds, from the sources, without a box. That is what makes the SVGs the tool for *changing* a skin. This is how they are used.
+The SVG of a screen is more than a picture: every box knows which line of which source it was drawn from, and the picture is made in seconds, from the sources, without a box. That is what makes the SVGs the tool for *changing* a skin. This is how they are used.
 
 ### 1. Find the line to change
 
 ![The About screen drawn by zml2svg](Skin-About.svg)
 
-*`zml2svg screen_About.zmlinc`. The legend in the header names the files, the id on a box says which one it came from.*
+*`zml2svg screen_About.zmlinc`. The legend in the header names the files, the id on a box says which one it came from and the line in it.*
 
-The big box in the picture is `#5:4 AboutScrollLabel`: file 5, which the legend says is `screenpart_AboutBody.zmlinc`. The pager is `#6:11`: line 11 of file 6, `screenpart_Pager.zmlinc`. You do not search the whole skin for a widget, you open the file the id names. The pager's file is plain elements, so 11 is its line there. The body is laid out by a table, so its 4 is a line of the expanded source: search the file for `AboutScrollLabel`. The tooltip of a box shows the same `file:line` and the compiled element with its attributes as numbers, so you also see what your formula `$width,726` came out as.
+The big box in the picture is `#5:13 AboutScrollLabel`: line 13 of file 5, which the legend says is `screenpart_AboutBody.zmlinc`. The pager is `#6:11`, line 11 of `screenpart_Pager.zmlinc`. You do not search the skin for the widget: open that file at that line (`Ctrl+G` in most editors). An element that a loop, table, box or list made has the line it is written on, so every pass of a loop shows the same line. The tooltip of a box shows the same `file:line` and the compiled element with its attributes as numbers, so you also see what your formula `$width,726` came out as.
 
 The ids tell you *whose* element you are looking at, too: `#1`...`#4` are the parts of the frame (`screenpart_WindowBase`, `...WindowHeader`, `...Clock`, `...WindowFooter`). If a box of the frame is wrong, it is wrong in all screens: change the frame (`Common`, `frames.zmlinc`), not the screen.
 
