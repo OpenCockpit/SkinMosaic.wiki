@@ -151,10 +151,24 @@ A dialog is a window the screen sizes itself, with `dialog_width` and `dialog_he
 
 `$window_dialog_body_x`/`_y` are 16 and 74, the trims 32 and 168, from the paddings `$window_dialog_padding_x`/`_top`/`_bottom` (14 / 12 / 12), controlled like the other frames. The dialog itself is placed by the screen (`position: "510,365"` above), like any other include.
 
-## Shared window parts and families
+## Shared window parts
 
 - **A part that includes a frame** (`screenpart_ConfigScreen`) is a frame plus a body: it includes the frame and its own body. A screen that includes this part gets the frame origin, and puts what it adds in a body of its own, at the same body rectangle, so that its widgets and the part's line up. It is a part like any other (there is no separate kind of file for it), named for what it is.
-- **A [screen family](Authoring-in-ZAML#screen-families)** is for screens that differ only in name and title: one body, several screens. A screen that is nothing but a frame and its own body is a member of the family of its frame (`screenpart_ScreenLarge`, `_Medium`, `_Small`, `_Full`: `content: "screenpart_<Screen>Body"`), not a `screen_*` file of its own; a screen with anything of its own (a widget, an applet, another body position) keeps its file.
+- **A screen that is nothing but a frame and its body** includes the frame part of its size (`screenpart_ScreenLarge`, `_Medium`, `_Small`, `_Full`, `_Wizard`) and hands it the body as `content`. The part places the frame and then the body in the frame's body rectangle (`content_dx`/`content_dy` move the body further in):
+
+  ```yaml
+  screen:
+    name: "LogManager"
+    position: "fill"
+    children:
+      - include:
+          file: "screenpart_ScreenLarge"
+          position: "0,0"
+          width: "$screen_width"
+          height: "$screen_height"
+          content: "screenpart_LogManagerBody"
+  ```
+
 - **Loops and tables in a body**: a body can repeat its columns with a `for` or arrange its elements in a `table` (see [Authoring in ZAML](Authoring-in-ZAML)). A six-column screen:
 
   ```yaml

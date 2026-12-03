@@ -2,7 +2,7 @@
 
 The compiler turns a skin written in ZAML into the flat XML enigma2 loads: one `skin.xml` with nothing left in it that enigma2 doesn't know. On the way it checks what enigma2 would only notice on the box, or never: unknown colors and variables, missing parameters, text that does not fit its widget.
 
-The language itself (elements, variables, formulas, includes, parameters, frames, screen families, default widgets, loops, tables, lists) is described on [Authoring in ZAML](Authoring-in-ZAML). This page is about how the compiler works through a skin and what it reports.
+The language itself (elements, variables, formulas, includes, parameters, frames, default widgets, loops, tables, lists) is described on [Authoring in ZAML](Authoring-in-ZAML). This page is about how the compiler works through a skin and what it reports.
 
 ## How a skin is compiled
 

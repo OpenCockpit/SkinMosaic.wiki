@@ -58,4 +58,4 @@ To debug a single screen without compiling all the others, compile the skin comp
 xmlcompilescreen <domain> <screen_file | screen name> [srcbase] [dstbase] [cmnbase]
 ```
 
-A screen name (not `screen_...`) is the screen of that name wherever the skin defines it, e.g. a member of a `screenfamily`. The other screens are not touched, so a change somewhere else (the globals, a part several screens include) needs a full compile.
+A screen name (not `screen_...`) is the screen of that name wherever the skin defines it. The other screens are not touched, so a change somewhere else (the globals, a part several screens include) needs a full compile.

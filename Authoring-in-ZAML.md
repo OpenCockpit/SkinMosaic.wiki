@@ -3,7 +3,7 @@
 ZAML (Zenith Advanced Markup Language) is the language a SkinForge skin is written in. It describes the elements of an enigma2 skin (screens, widgets, labels, pixmaps, ...) as nested keys and values. It adds what a plain enigma2 skin does not have:
 - variables and formulas;
 - includes with parameters, and relative positions;
-- frames, screen families and default widgets;
+- frames and default widgets;
 - list templates written as fields;
 - loops, tables, stacks, and lists whose rows are tables.
 
@@ -20,7 +20,6 @@ This page goes from the simplest constructs to the most complex ones. Where it h
 - [Includes](#includes)
 - [Parameters](#parameters)
 - [Frames](#frames)
-- [Screen families](#screen-families)
 - [Default widgets](#default-widgets)
 - [Loops: `for`](#loops-for)
 - [Tables: `table`](#tables-table)
@@ -181,7 +180,7 @@ A value that holds variables and arithmetic is a formula. The compiler works it 
 - Each value of an `x,y` pair is a formula of its own.
 - Variables are replaced first, then the formula is evaluated. It is Python arithmetic: `+ - * / % ( )` and `min`, `max`, `abs`, `int`, `round`.
 - `/` is whole-number division, because pixels are whole numbers. A result that is still a fraction (from a scaling factor) is rounded to the nearest pixel.
-- In `position`, `size`, `offset` and `bodyPosition`, arithmetic on plain numbers is a formula too (`"55+7*10,0"`).
+- In `position`, `size` and `offset`, arithmetic on plain numbers is a formula too (`"55+7*10,0"`).
 - **Not formulas** (no arithmetic):
   - a path to a picture: `"$imagepath/icon.png"`;
   - a variable inside a text: `"picon$index"`;
@@ -287,36 +286,6 @@ screen:
 - An element that belongs to the screen rather than to the frame says `origin: "screen"`. Its position is then taken as written, and `origin` is not written to the output.
 - A frame can also be placed at a fixed position (`position: "252,111"`); the content follows it.
 - A screen that includes another screen that places a frame gets the same origin.
-
-## Screen families
-
-Screens that differ only in their name (and title) share one body instead of one file each. In `skin.zml`:
-
-```yaml
-- screenfamily:
-    body: "screenpart_ConfigScreen"
-    backgroundColor: "md_transparent"
-    flags: "wfNoBorder"
-    position: "fill"
-    children:
-      - screen: {name: "Setup", title: "Setup"}
-      - screen: {name: "ScanSetup"}
-```
-
-- Every member becomes a complete `screen`, with the attributes of the family and its own attributes merged.
-- `body` is included in each member at `bodyPosition` (default `0,0`), with the size `bodyWidth` x `bodyHeight` (default `$screen_width` x `$screen_height`). The body declares `width` and `height` as its parameters.
-- `content` in a member is not a screen attribute but the `$content` parameter of the body. Every `content_<name>` key is passed to the body in the same way. This way a family can be a frame and a body that each member chooses for itself:
-
-```yaml
-- screenfamily:
-    body: "screenpart_ScreenLarge"
-    backgroundColor: "md_transparent"
-    flags: "wfNoBorder"
-    position: "fill"
-    children:
-      - screen: {name: "LogManager", content: "screenpart_LogManagerBody"}
-      - screen: {name: "TextBox", content: "screenpart_TextBoxBody", title: "Text"}
-```
 
 ## Default widgets
 
