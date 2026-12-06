@@ -1,12 +1,12 @@
-# SkinForge - Next generation Enigma2 skin design with a high level skin design language
+# SkinMosaic - Next generation Enigma2 skin design with a high level skin design language
 
 An enigma2 skin is natively just a flat XML file: no includes, no macros, no relative positioning, no variables, no reuse. If you maintain more than one plugin and want a consistent look — or want to change a button style in one place instead of in every `skin.xml` that copy-pasted it — you're stuck hand-editing pixel coordinates in N files at once.
 
 Modern enigma2 distributions add some more advanced features like includes, templates, panels. But those only provide limited support for hierarchical design with reusable building blocks. As those skin elements are rendered directly on the box on the fly, those shortcomings were probably required due to limited box processing power. This can be avoided by using an offline skin compiler.
 
-SkinForge doesn't change what enigma2 itself understands — it compiles a richer source down to the plain, flat XML enigma2 actually loads.
+SkinMosaic doesn't change what enigma2 itself understands — it compiles a richer source down to the plain, flat XML enigma2 actually loads.
 
-SkinForge is not just a theoretical design study but has proven to work. The system skin `MaterialSkinCockpit` with about 300 screens has been designed and compiled with it.
+SkinMosaic is not just a theoretical design study but has proven to work. The system skin `MaterialSkinCockpit` with about 300 screens has been designed and compiled with it.
 
 ## Source and output
 

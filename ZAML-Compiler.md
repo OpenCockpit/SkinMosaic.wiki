@@ -70,7 +70,7 @@ For every element outside a `defaults` block, the compiler fills in the attribut
 
 **How the font check measures a line:** `size × scale/100 × (ascender − descender + line gap) / unitsPerEm`.
 - `scale` is the one the skin declares for the family in its `fonts`.
-- The metrics are read from the font file. It is looked for in the skin directories and their `fonts` folders, in `$SKINFORGE_FONTS`, in enigma2's `data/fonts` and in `/usr/share/fonts`.
+- The metrics are read from the font file. It is looked for in the skin directories and their `fonts` folders, in `$SKINMOSAIC_FONTS`, in enigma2's `data/fonts` and in `/usr/share/fonts`.
 - If the file isn't found, a built-in table of the common fonts is used. A family the skin doesn't declare uses fixed values per family.
 - A widget with a height of 0 (sized by its code) is not checked.
 

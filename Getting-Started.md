@@ -35,14 +35,14 @@ flowchart LR
     subgraph REL["$HOME/git/rel"]
         DST["dst: &lt;domain&gt;/src/skin/&lt;skin&gt;<br/>skin.xml"]
     end
-    SRC -->|"zmlcompile (SkinForge)"| DST
+    SRC -->|"zmlcompile (SkinMosaic)"| DST
     CMN -.->|included| DST
 ```
 
 - **An include is looked up in src first, then in cmn**, so a plugin overrides a shared building block by placing a `.zmlinc` of the same name in its own skin directory (see [Where an include is found](ZAML-Compiler#where-an-include-is-found)).
 - **A skin variant is compiled if its directory exists in dst**: `zmlcompile` goes through the directories of `<dstbase>/<domain>/src/skin` and compiles the ones that have a `skin.zml` in src.
 - **Only dst is packaged**: the package of a plugin installs its compiled `skin.xml` (and images), not the ZAML sources.
-- **SkinForge** itself is in `$HOME/git/dev/SkinForge`, on the `PATH`.
+- **SkinMosaic** itself is in `$HOME/git/dev/SkinMosaic`, on the `PATH`.
 
 The base directories default to `$HOME/git/dev` (src and cmn) and `$HOME/git/rel` (dst); pass them to `zmlcompile` to build against a different checkout (e.g. a worktree) without touching `$HOME/git`.
 

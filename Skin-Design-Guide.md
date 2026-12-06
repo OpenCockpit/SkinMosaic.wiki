@@ -1,6 +1,6 @@
 # Skin design guide
 
-How to structure the screens of a SkinForge skin so that every screen of every plugin looks the same, can be restyled from one place and can be checked by a tool. The rules are the ones the Cockpit skins follow; the constructs they use (includes, frames, variables) are described in [Authoring in ZAML](Authoring-in-ZAML).
+How to structure the screens of a SkinMosaic skin so that every screen of every plugin looks the same, can be restyled from one place and can be checked by a tool. The rules are the ones the Cockpit skins follow; the constructs they use (includes, frames, variables) are described in [Authoring in ZAML](Authoring-in-ZAML).
 
 The short version:
 

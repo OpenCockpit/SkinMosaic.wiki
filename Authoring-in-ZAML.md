@@ -1,6 +1,6 @@
 # Authoring in ZAML
 
-ZAML (Zenith Advanced Markup Language) is the language a SkinForge skin is written in. It describes the elements of an enigma2 skin (screens, widgets, labels, pixmaps, ...) as nested keys and values. It adds what a plain enigma2 skin does not have:
+ZAML (Zenith Advanced Markup Language) is the language a SkinMosaic skin is written in. It describes the elements of an enigma2 skin (screens, widgets, labels, pixmaps, ...) as nested keys and values. It adds what a plain enigma2 skin does not have:
 - variables and formulas;
 - includes with parameters, and relative positions;
 - frames and default widgets;

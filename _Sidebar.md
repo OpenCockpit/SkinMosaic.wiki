@@ -1,4 +1,4 @@
-**SkinForge**
+**SkinMosaic**
 
 - [Home](Home)
 - [Getting started](Getting-Started)
