@@ -5,7 +5,7 @@
 Just clone the repo and add the git dir to the PATH variable:
 
 ```
-git clone git@github.com:OpenCockpit/SkinForge.git
+git clone git@github.com:OpenCockpit/SkinMosaic.git
 ```
 
 ## Quick start
