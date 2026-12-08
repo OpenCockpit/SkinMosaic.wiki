@@ -93,7 +93,7 @@ The forms can be mixed, e.g. a widget in the long form whose children are elemen
 
 ## Elements
 
-An element is a mapping: its name, its attributes as keys, and the elements inside it as a `children` list:
+An element is a mapping: its name, its attributes as keys, and the elements inside it as a `children` list. (The positions in these first examples show the syntax of an element. In a skin the elements are placed by a [table](#tables-table), which has no need of them.)
 
 ```yaml
 screen:
@@ -149,7 +149,7 @@ becomes
 `$name` in any value is replaced by the value of the variable `name`:
 
 ```yaml
-- widget: {name: "title", font: "$md_title_large", position: "0,$y", size: "$width,45"}
+- widget: {name: "title", font: "$md_title_large", size: "$width,$title_height"}
 ```
 
 - A variable can be part of a longer text: `picon$index`, `$imagepath/icon.png`.
@@ -163,10 +163,8 @@ The compiler sets these variables itself:
 
 | Variable | Value |
 |---|---|
-| `$screen_width`, `$screen_height` | the size of the screen being compiled: its `size`, its `resolution`, or the size of the output for a screen with `position: "fill"` |
-| `$screen_center` | the centre of the screen along the axis it is written on: `$screen_width/2` in the first value of an `x,y` pair, `$screen_height/2` in the second |
-| `$width`, `$height` | the size given to the part being included (`size`, or `width` and `height`) |
-| `$child_width`, `$child_height` | the size of what the include just processed contains, see [Includes](#includes) |
+| `$width`, `$height` | the size of what is being compiled. In a screen: its `size`, its `resolution`, or the size of the output for a screen with `position: "fill"`. In a part: the size its include gives it (`size`, or `width` and `height`). A screen passes `width: "$width"` and `height: "$height"` on to the parts it includes, and a part to the parts it includes. |
+| `$screen_center` | the centre of the screen along the axis it is written on: half the width in the first value of an `x,y` pair, half the height in the second. Used in the `position` of a screen. |
 | `$output_width`, `$output_height` | the size of the output: 1920 and 1080 until a [`resolution`](#declarations) is read |
 
 ## Formulas
@@ -174,8 +172,10 @@ The compiler sets these variables itself:
 A value that holds variables and arithmetic is a formula. The compiler works it out:
 
 ```yaml
-- widget: {name: "list", position: "0,$height-50", size: "$width-2*$list_indent,7*$list_item_height"}
+- widget: {name: "list", size: "$width-2*$list_indent,7*$list_item_height"}
 ```
+
+The sizes of the columns and rows of a [table](#tables-table) are formulas, too: `columns: [25, "$width-590", "*"]`, `rows: ["7*$list_item_height", 25]`.
 
 - Each value of an `x,y` pair is a formula of its own.
 - Variables are replaced first, then the formula is evaluated. It is Python arithmetic: `+ - * / % ( )` and `min`, `max`, `abs`, `int`, `round`.
@@ -224,7 +224,7 @@ The colors, fonts and resolution of a skin are elements of enigma2 that also tel
 ## Includes
 
 ```yaml
-- include: {file: "screenpart_Pager", position: "0,961", size: "$width,25", connection: "list"}
+- include: {file: "screenpart_Pager", position: "0,0", width: "e", height: "25", connection: "list"}
 ```
 
 An `include` is replaced by the content of the file it names:
@@ -233,16 +233,19 @@ An `include` is replaced by the content of the file it names:
   - The compiler looks for it next to the source, then in the directory above, then in the `Common` directory of the skin and the directory above that one.
   - The first one found wins, so a plugin can replace a shared part with a file of the same name.
 - **`position`** is added to every position in the included content, at every depth, so a part is designed at `0,0` and placed by its include.
-  - `center`, `center,N` or `N,center` centres the included content (its `$child_width` x `$child_height`) on the screen.
+  - `center`, `center,N` or `N,center` centres the included content (the right and bottom edge of its elements, in its own coordinates) on the screen. Where the size of the part is known, pass it in (`width`, `height`) and place the part by a table cell instead.
 - **`size`** (or `width` and `height`) is the size the part gets: `$width` and `$height` inside it. They are put back when the include is done.
+  - A part (`screenpart_*`) is always given its size. An include without `size`, or `width` and `height`, is an error, so a part never takes the size of whatever includes it by accident. A part that is to fill what it is in says so: `width: "$width"`, `height: "$height"`, or `e` in a table cell.
+  - A part is self-contained: it uses its own parameters, the loop variables of its `for`s and the global constants of the skin (colors, fonts, radii, list and window metrics), and nothing that its includer happens to have set. So a part declares its parameters (`width` and `height` at least), and an include that gives it an attribute it doesn't declare is an error.
+  - A part that declares `width` and `height` as parameters declares them without a default (`- param: {name: "width"}`), which makes the compiler report a missing one a second time, by name.
 - **Any other key** is a variable inside the included file: `connection: "list"` is `$connection` there.
-- **After the include**, `$child_width` and `$child_height` are the size of what the file contained (the right and bottom edge of its elements, in its own coordinates). The include's own `position` can use them: `position: "($screen_width-$child_width)/2,150"` centres it horizontally. Every include sets them again, so they belong to the include just done.
+- **The size is passed in, not measured.** An include is given its `position`, `width` and `height` (a table cell can give them with `e`), so nothing needs the size of what the file contained. The variables `$child_width` and `$child_height`, which used to hold it after an include, no longer exist.
 
 What the included file can be:
 
 - **A list of elements**, the usual case for a part.
 - **A single `screen`.** Included inside another element, the screen element itself is dropped and its content is inserted.
-  - Its `size` or `resolution` still gives `$screen_width`/`$screen_height` while the file is compiled, and its `frame` makes it a [frame](#frames).
+  - Its `size` or `resolution` still gives `$width`/`$height` while the file is compiled, and its `frame` makes it a [frame](#frames).
   - Its other attributes (`position`, `title`, ...) have no effect there, and a part that has any is warned about.
 - **A file named `applet_*`**: XML that is inserted as it is, without any processing.
 
@@ -278,13 +281,13 @@ screen:
   children:
     # the frame, centred
     - include: {file: "screenpart_Window", position: "center", size: "1182,600"}
-    # relative to the frame
-    - widget: {name: "list", position: "26,137", size: "1130,405"}
+    # the body, relative to the frame: its rectangle is the one the frame says
+    - include: {file: "screenpart_CronTimersBody", position: "26,137", width: "1130", height: "405"}
 ```
 
 - In a screen that places a frame, everything else is positioned relative to the frame's top left corner. The screen's own coordinates don't repeat the frame's offset.
 - An element that belongs to the screen rather than to the frame says `origin: "screen"`. Its position is then taken as written, and `origin` is not written to the output.
-- A frame can also be placed at a fixed position (`position: "252,111"`); the content follows it.
+- A frame can also be placed at a fixed position (`position: "252,111"`); the content follows it. The content is the include of the body, which is laid out by a table at `0,0`.
 - A screen that includes another screen that places a frame gets the same origin.
 
 ## Default widgets
@@ -337,21 +340,34 @@ The conditions are about the attributes the element sets in its own source:
 A loop repeats a block, once per number or per value:
 
 ```yaml
-- for:
-    var: "$i"
-    range: [0, 5]
+- table:
+    width: "$width"
+    height: "$height"
+    columns: ["$width/6", "$width/6", "$width/6", "$width/6", "$width/6", "$width/6"]
+    rows: ["*"]
     body:
-      - include:
-          file: "screenpart_PrimeCell"
-          index: "$i"
-          position: "$i*$screen_width/6,0"
+      - row:
+          - for:
+              var: "$i"
+              range: [0, 5]
+              body:
+                - cell:
+                    children:
+                      - include:
+                          file: "screenpart_PrimeCell"
+                          position: "0,0"
+                          width: "$width/6"
+                          height: "e"
+                          index: "$i"
 ```
+
+The loop makes the six cells of a row; the table puts them side by side. A loop can also make the elements of a cell, or the rows of a table.
 
 - **`var`** names the variable as it is used in `body`, `$` included (`var: i` works too).
 - **`range: [start, end]`** runs over the whole numbers from `start` to `end`, both included: `[0, 5]` runs six times. The bounds are plain numbers.
 - **`values: [a, b, c]`** runs over the values in their order; duplicates are allowed. A value can be quoted or bare, and the quotes are removed.
 - A loop has exactly one of `range` and `values`.
-- **`body`** is a list. For each value, a copy of it is put in place of the `for`, in order, with every `$i` in it replaced by the value, also inside a longer text (`list$i`, `$i*$screen_width/6`).
+- **`body`** is a list. For each value, a copy of it is put in place of the `for`, in order, with every `$i` in it replaced by the value, also inside a longer text (`list$i`, `$i*$width/6`).
 - A `for` can be in the `body` of another `for`.
 - Each key of a `for` is on a line of its own, with `range` or `values` as a short list.
 
@@ -360,7 +376,7 @@ A loop repeats a block, once per number or per value:
     var: "$key"
     values: [red, green, yellow, blue]
     body:
-      - widget: {name: "key_$key", source: "key_$key", position: "...", size: "..."}
+      - widget: {name: "key_$key", source: "key_$key", size: "..."}
 ```
 
 A `for` without `var`, `range`/`values` or `body` is reported and left as it is, so it fails further down instead of disappearing.
@@ -408,8 +424,60 @@ It works out where every cell is, and its cells hold elements that are placed re
 **Rows and cells**
 - Cells are filled in the order of HTML: from left to right, and a cell skips the columns that a `rowspan` of a row above holds.
 - `colspan: n` and `rowspan: n` make a cell span several columns or rows, including the spacing between them.
+- `halign: "left" | "center" | "right"` and `valign: "top" | "center" | "bottom"` say where the elements of the cell are that have no `position`, like `align` / `valign` of an HTML cell. See [Aligning in a cell](#aligning-in-a-cell).
 - A row with fewer cells than columns leaves the rest empty. More cells than columns is an error.
 - `- cell: {}` is an empty cell.
+
+| Key of a cell | Meaning |
+|---|---|
+| `colspan`, `rowspan` | the number of columns / rows the cell spans (default 1) |
+| `halign` | `left` (default), `center` or `right`: where the elements without a `position` are, horizontally |
+| `valign` | `top` (default), `center` or `bottom`: where they are, vertically |
+| `children` | the elements of the cell |
+
+### Aligning in a cell
+
+Without a `position`, an element is in the top left corner of its cell. `halign` and `valign` of the cell move it by its own size, so it is at the left, centre or right and at the top, middle or bottom of the cell. A value other than the ones above is an error.
+
+```yaml
+- table:
+    width: "$width"
+    columns: [220, "*", 54]
+    rows: [60]
+    body:
+      - row:
+          - cell:                      # an icon smaller than the cell, centred in it
+              halign: "center"
+              valign: "center"
+              children:
+                - widget: {name: "icon", size: "32,32"}
+          - cell: {}
+          - cell:                      # at the right end, at the bottom
+              halign: "right"
+              valign: "bottom"
+              children:
+                - widget: {name: "clock", size: "50,22"}
+```
+
+becomes, for a `$width` of 1000 (the cells are at x = 0, 220 and 946):
+
+```xml
+<widget name="icon" position="94,14" size="32,32"/>
+<widget name="clock" position="950,38" size="50,22"/>
+```
+
+What to know:
+- **Only the size of the element matters.** An element without a `size` fills the cell (`e,e`), so there is nothing to align. The alignment is for an element that is smaller than the cell: an icon, a spinner, a label of a fixed height in a taller row, a nested `table` or an `include` with its own `width` / `height`.
+- **An element with a `position` of its own is not moved.** Its position is relative to the cell as it is written, even with `halign` / `valign` set (`center`, `e-8` and `c+4` in a position still work, see below). Mixing both in one cell is fine: the elements with a position stay, the ones without are aligned.
+- **The cell and the widget are two different things.** `halign` / `valign` of a *cell* place the element in the cell. The `halign` / `valign` of a *widget* (a `Label`) align the text inside the widget. A text in a row is usually a widget with `size: "e,e"` (or no size) and `valign: "center"` of its own, and the cell needs no alignment:
+  ```yaml
+  - cell:
+      children:
+        - widget: {render: "Label", font: "$md_body_large", halign: "left", valign: "center"}
+  ```
+  Use the cell's alignment when the widget has a fixed size (an icon, a progress bar, a label of a fixed width) and has to sit in the middle, at the end or at the bottom of a larger cell.
+- **It replaces a nudge.** A `position: "0,7"` that centres a 32 px icon in a 46 px row is a `valign: "center"` of the cell instead, and stays right when the row is resized.
+- The alignment of a cell holds for all of its `children`. For elements that are aligned differently, use a nested table with one cell for each.
 
 **What a cell holds**
 
@@ -417,7 +485,7 @@ Each element in a cell's `children` is placed in the cell (what that element its
 
 | In a cell | Meaning |
 |---|---|
-| `position: "a,b"` | relative to the top left corner of the cell. Without a position an element is in that corner. A value can also be `center` (centred in the cell, by the size of the element), `e` or `e-8` (from the end of the cell: its width or height, minus 8), or `c` or `c+4` (from its middle). `center` alone centres in both directions. |
+| `position: "a,b"` | relative to the top left corner of the cell. Without a position an element is in that corner, or where the `halign` / `valign` of the cell put it. A value can also be `center` (centred in the cell, by the size of the element), `e` or `e-8` (from the end of the cell: its width or height, minus 8), or `c` or `c+4` (from its middle). `center` alone centres in both directions. |
 | `size: "w,h"` | a value can be `e` or `e-8` (the width or height of the cell, minus 8) or `50%` of it. Without a size an element fills the cell. |
 | an `include` | gets no size it doesn't have itself. Its `width` and `height` are written like a size: `e` (the size of the cell), `e-8`, `50%`. |
 | a `table`, `vbox`, `hbox` | is placed the same way, and without `width`/`height` it gets the size of the cell |
@@ -443,7 +511,7 @@ The table is replaced by its elements, with their positions and sizes worked out
       - row:
           - cell: {children: [{widget: {name: "number", font: "$md_title_large"}}]}
           - cell: {children: [{widget: {name: "title", font: "$md_title_large"}}]}
-          - cell: {children: [{widget: {name: "icon", position: "center", size: "32,32"}}]}
+          - cell: {halign: "center", valign: "center", children: [{widget: {name: "icon", size: "32,32"}}]}
 ```
 
 becomes, for a `$width` of 1000:
@@ -502,7 +570,7 @@ Many tables have only one column or one row. A `vbox` stacks its items one below
 
 ## List templates: the `convert` cell
 
-A `Listbox` widget draws its rows with a `TemplatedMultiContent(Ex)` template. In enigma2 that template is a block of Python: `MultiContentEntry*` calls, `RT_*`/`BT_*` flags, fonts by their number. In ZAML it is the `cell` of the `convert`, a list of the fields of a row:
+A `Listbox` widget draws its rows with a `TemplatedMultiContent(Ex)` template. In enigma2 that template is a block of Python: `MultiContentEntry*` calls, `RT_*`/`BT_*` flags, fonts by their number. In ZAML it is the `cell` of the `convert`, a list of the fields of a row. This is the low-level form, with the position of every field written out; the row of a list is better written as a table, with a [`list`](#lists-list) (see below):
 
 ```yaml
 - convert:
@@ -564,10 +632,10 @@ A `convert` without `cell` or `cells` is an ordinary element, with its `text` in
 A list is a `Listbox` widget whose rows are tables. Instead of a template with a position and a size worked out for every field, the row is a [table](#tables-table) whose cells hold the [fields](#list-templates-the-convert-cell):
 
 ```yaml
+# in a cell of a table, which gives it its place
 - list:
     source: "streams"
-    position: "0,261"
-    size: "$width,7*$list_item_height"
+    size: "e,7*$list_item_height"
     item:
       height: "$list_item_height"
       padding: "$list_indent,0"
@@ -614,7 +682,7 @@ A `raw` field is left as it is.
 The example becomes:
 
 ```xml
-<widget render="Listbox" source="streams" position="0,261" size="...">
+<widget render="Listbox" source="streams" position="..." size="...">
 	<convert type="TemplatedMultiContent">
 	{
 		"template": [

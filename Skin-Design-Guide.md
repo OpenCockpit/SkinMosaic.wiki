@@ -43,24 +43,31 @@ screen:
         size: "$window_large_body_width,$window_large_body_height"
 ```
 
-and the body, which only knows its own coordinate system:
+and the body, which only knows its own size: a table of two rows, the text and the pager under it:
 
 ```yaml
-- widget:
-    font: "md_body_medium"
-    name: "AboutScrollLabel"
-    position: "0,0"
-    size: "$width,726"
-- widget:
-    addon: "Pager"
-    connection: "AboutScrollLabel"
-    position: "0,$height-25"
-    size: "$width,25"
+- param: {name: "width"}
+- param: {name: "height"}
+- table:
+    width: "$width"
+    height: "$height"
+    columns: ["*"]
+    rows: ["*", 25]
+    body:
+      - row:
+          - cell:
+              children:
+                - widget: {name: "AboutScrollLabel", font: "md_body_medium"}
+      - row:
+          - cell:
+              children:
+                - include: {file: "screenpart_Pager", width: "e", height: "e", connection: "AboutScrollLabel"}
 ```
 
 - The frame is included first and **centred**. Everything else the screen places is relative to the frame (see [Frames](Authoring-in-ZAML#frames)): the screen never contains the offset of the window on the display.
 - The body is included at the **body rectangle of that frame**: four global variables per frame, defined once (see below).
-- In the body, `0,0` is the top left of the body and `$width,$height` its bottom right. A list that fills the width is `$width` wide, a pager at the bottom edge is at `$height-25`. Nothing in the body mentions the window, its header or its paddings.
+- In the body, `0,0` is the top left of the body and `$width,$height` its bottom right. The text fills the width and the height that is left (`"*"`), the pager is a row of 25 at the bottom edge. Nothing in the body mentions the window, its header or its paddings.
+- The body covers its whole rectangle: its content starts at `0,0` and the frame hands in no offset. Content that is not meant to fill the rectangle (a block that floats in the window, a margin at the top) is a `table` with the `position` and the size it needs, `position: "16,121"`, `width: "$width-16"`, `height: "$height-121"`, as a table of one row and one column or as the table that holds the layout itself. `$width` and `$height` stay the size of the whole body inside it; the elements in its cells take the size of their cell (`e`, `e-77`). A body is designed so that no small adjustment is needed: a text is vertically centred (`valign: "center"`) in a row as high as the line it needs, so the space between two lines is the height of a row (or the `spacing` of the table), never an offset of a few pixels (a single digit `position`, an `e-4`) on the element. An element that is smaller than its cell (an icon, a label of a fixed height) is placed by the `halign` / `valign` of the cell (`left`/`center`/`right`, `top`/`center`/`bottom`), not by a `position`.
 
 Everything that is not content stays in the screen next to the two includes: the `title` and the other screen attributes, widgets that belong to the header or the footer area, window backdrops (see *What stays in the screen*).
 
@@ -90,26 +97,91 @@ The body rectangle is the *surface* of the window (the area between the header a
 
 In the Cockpit skins the frames are used like this: a list or a form is a `Medium` or `Large` window, a text or info screen with two panes a `Large` one, a context menu a `Small` one, a screen that needs the whole display (movie and media lists, EPG grids, galleries) a `Full` one, and a popup with a progress bar a dialog. The choice follows the content; a screen does not draw a bigger window of its own.
 
+## The structure of a body
+
+![Anatomy of a body: the body is a root table, a cell holds a nested table and a list, and a row of the list is a table, too](Skin-Body-Structure.svg)
+
+A body is laid out by **tables** and has no positions of its own. The picture is `screenpart_tmdbBody.zmlinc` of MaterialSkinCockpit (the search, the list of what was found and its pager on the left, the cover on the right) with, below it, one row of the list of MovieCockpit's `screenpart_RecordingInfoBody.zmlinc`.
+
+```yaml
+- param: {name: "width"}
+- param: {name: "height"}
+- table:
+    width: "$width"
+    height: "$height"
+    columns: [25, 830, "*"]          # 1: the body is a table
+    rows: [101, "*"]
+    body:
+      - row:
+          - cell: {}                 # a space is an empty cell
+      - row:
+          - cell: {}
+          - cell:                    # 2: a cell holds a table of its own
+              children:
+                - table:
+                    columns: ["*"]
+                    rows: [42, 20, "15*$list_item_height", 25, "*"]
+                    body:
+                      - row:
+                          - cell:
+                              children:
+                                - widget: {name: "searchinfo", font: "md_title_large"}
+                      - row:
+                          - cell: {}
+                      - row:
+                          - cell:    # 3: a list takes its cell
+                              children:
+                                - widget: {name: "list", conditional: "list", itemHeight: "$list_item_height"}
+                      - row:
+                          - cell:
+                              children:
+                                - include: {file: "screenpart_Pager", width: "e", height: "25", connection: "list"}
+          - cell:                    # 4: smaller than its cell: gaps are columns
+              children:
+                - table:
+                    columns: ["*", 324, 18]
+                    rows: [484]
+                    body: ...
+```
+
+What the picture shows, and the rules behind it:
+
+1. **The body is a table.** Its `width` and `height` are the `$width` and `$height` the body is given, so it covers the whole rectangle of the frame, starting at `0,0`. The only positions left in a body are that `0,0` and the ones that are parameters of an include (`position`, `width`, `height`). A body that has to lie outside the window (an overlay) is written at `0,0` and the *include* in the screen gets the position.
+2. **A cell holds elements, or a table.** A nested table takes the size of its cell, so a column or a row of the layout can be a layout of its own, as deep as needed. Every part is included with `width: "e"` and `height: "e"` (or a number): a part is always given its size, and `e` is the size of the cell.
+3. **Gaps are rows and columns, not offsets.** The space between a search line and a list is a row of 20, the margin at the left is a column of 25, and an empty `- cell: {}` is the space. `spacing` and `padding` of the table say the same for equal gaps. A single-digit nudge (`position: "0,7"`) is a sign that a row or a column is missing.
+4. **An element smaller than its cell is aligned by the cell.** The cover is 324 wide in a cell that is wider: the table has a column of exactly that size (and one of 18 for the rest), or the cell has `halign` / `valign` (see [Aligning in a cell](Authoring-in-ZAML#aligning-in-a-cell)). A text in a row has `valign: "center"` of its own, and takes the whole cell.
+5. **A list takes its cell.** Without a size it is as wide as the cell and as high as a whole number of rows: a row of `15*$list_item_height` shows 15 rows and no half one. The pager of the list is the cell below it.
+6. **A row of a list is a table, too.** The `list:` element has an `item` with a `height`, `columns` and a `body` of rows and cells, and its cells hold the fields of the template (`text`, `icon`, `progress`). So the fields of a row are laid out like the rest of the body, with no `pos=` in the template: here a column of 5, the label, a gap of 55 and the value, which takes the rest. See [Lists](Authoring-in-ZAML#lists-list).
+
+A body is therefore read from the outside in: the root table says where the big pieces are, each cell says what is in it, and a number is always the size of a row or a column, never the position of an element.
+
 ## Writing a body
 
-**Size from the body, never from the window.** A body is the same file whatever frame it ends up in, as long as the frame gives it room. So:
+A body is a table (see above). The same body is used by whatever frame gives it room, so its sizes come from the body, never from the window: a table is given `$width` and `$height`, and a `"*"` takes what the fixed rows and columns leave.
 
 | You want | Write |
 |---|---|
-| fill the width | `size: "$width,..."` |
-| fill the height | `size: "...,$height"` or `$height-N` below something of height `N` |
-| stick to the right edge | `position: "$width-170,0"` |
-| stick to the bottom edge | `position: "0,$height-25"` |
-| N equal columns | `position: "$i*$width/N,0"`, `size: "$width/N,..."` (division is whole-number division) |
-| a fixed offset from the origin | plain numbers: `position: "0,64"` |
+| fill the width | a `"*"` column, or `e` for the element in its cell |
+| fill the height | a `"*"` row (the last one, or the one that is to grow) |
+| stick to the right edge | a fixed column at the end (`columns: ["*", 170]`), or `halign: "right"` in a cell that is wider than the element |
+| stick to the bottom edge | a fixed row at the end (`rows: ["*", 25]`), or `valign: "bottom"` |
+| N equal columns | `columns: ["$width/N", ...]`, or a `for` that makes the cells (division is whole-number division) |
+| a margin or a gap | a row or a column of that size, an empty `- cell: {}`, or the `spacing` / `padding` of the table |
+| two things side by side | two columns; one above the other, two rows |
+| a block next to the other, as a whole | a nested table in the cell |
+| an element in the middle of its cell | `halign: "center"`, `valign: "center"` of the cell |
+| a text in a row | `valign: "center"` of the text; the row is as high as the line it needs |
+| something that spans several columns or rows | `colspan: n`, `rowspan: n` |
 
-A formula that uses a variable (`$width-170`) is evaluated by the compiler. Write the *design*, not the arithmetic of the current window: `$height-25` says "the pager is at the bottom", `1170` says nothing.
+Write the *design*, not the arithmetic of the current window: `rows: ["*", 25]` says "the pager is at the bottom", `1170` says nothing. A formula that uses a variable (`"$width-590"`, `"15*$list_item_height"`) is evaluated by the compiler, and a column or a row can have one as its size.
 
-**Fixed sizes are for things that have one**: an icon (`150,150`), a button, a poster (`468,675`), the height of a text line or of `13*45` list rows. Anything that is "as wide as the screen", "as high as what is left" or "one third" is written with `$width`/`$height`.
+**Fixed sizes are for things that have one**: an icon (`32`), a button, a poster (`324`, `480`), the height of a text line or of `13*$list_item_height` list rows. Anything that is "as wide as the screen", "as high as what is left" or "one third" is a `"*"` or a formula of `$width`/`$height`.
 
-**Stay inside.** Everything in a body lies in `0,0` to `$width,$height`. If a screen needs more room, it needs a bigger frame, not a body that spills over the header or the footer.
+**Positions are left for the origin and for includes.** The elements in a body have no `position`: they are placed by their cell. What is left is the `0,0` of an overlay (written at `0,0`, with the position on its include in the screen) and the `position`, `width` and `height` of an include. A body that needs to lie *outside* the rectangle of its frame (a tile at the side of the window) is such an overlay: its include in the screen says where it is.
 
-**Order is the z-order inside the same `zPosition`**, as everywhere in enigma2; the body is included where its widgets used to be, so the order does not change.
+**Stay inside.** Everything in a body lies in `0,0` to `$width,$height`. If a screen needs more room, it needs a bigger frame, not a body that spills over the header or the footer. A table whose rows and columns add up to more than its `width` or `height` does exactly that.
+
+**Order is the z-order inside the same `zPosition`**, as everywhere in enigma2: the elements of the cells come in the order of the rows and the cells, and an element that is to lie over another one in the same cell comes after it, or has a higher `zPosition`.
 
 ## What stays in the screen
 
@@ -124,11 +196,11 @@ An element that is *not* body content is written in the screen, in the coordinat
 
 A body may include parts ([includes](Authoring-in-ZAML#includes)): a cell, a pager, a block repeated in several screens. For the design:
 
-- A part is adaptive only if it *uses* `$width`/`$height`: `size: "$width,25"` is, `size: "1350,25"` is not, and then the size the include gives it does nothing.
-- Give a part its size explicitly (`screenpart_ListPager` with `width: "1350"`, its list with `connection: "list"`); do not rely on whatever `$width` was left over.
-- A part that is used **by one screen only** is not a part: its content belongs to the body file of that screen. A fixed-size panel next to a body cannot adapt to the frame, and a screen made of an include with a position and no size is exactly the situation this guide avoids.
-- A part that is used by several screens is written like a body: elements at `0,0`, sizes from `$width`/`$height`, and nothing that knows about the window.
-- **The page indicator of a list** is the shared part `screenpart_Pager.zmlinc`, not a `Pager` widget of its own: `file: "screenpart_Pager"`, `position: "0,$height-25"`, `size: "$width,25"`, `connection: "list"` puts it at the bottom edge of the body, and a pager that sits elsewhere only changes `position` and `size`. The part also sets `conditional`, so a screen without that list skips the pager instead of failing. A pager with its own `maxPages` or a background of its own stays a widget.
+- **A part is given its size, always**: `width` and `height` (or `size`) on the include, and in a table `e`, the size of the cell. A part that is included without one is an error. In the cell of a table, `width: "e"` and `height: "e"` make the part as big as its cell.
+- **A part is self-contained.** It declares its parameters (`width` and `height` at least) and uses those, its loop variables and the global constants of the skin (colors, fonts, radii, list and window metrics), nothing that the screen around it happens to have set.
+- A part that is used **by one screen only** is not a part: its content belongs to the body file of that screen. A fixed-size panel next to a body cannot adapt to the frame.
+- A part that is used by several screens is written like a body: a table over `$width` and `$height`, and nothing that knows about the window.
+- **The page indicator of a list** is the shared part `screenpart_Pager.zmlinc`, not a `Pager` widget of its own: in a cell of 25 below the list, `file: "screenpart_Pager"`, `width: "e"`, `height: "e"`, `connection: "list"`. The part also sets `conditional`, so a screen without that list skips the pager instead of failing. A pager with its own `maxPages` or a background of its own stays a widget.
 - **A popup whose size follows its content** (ChoiceBox, MessageBoxSimple) sizes itself in an `applet` and then includes `screenpart_PopupLayers.zmlinc` with `popup_bottom` (how much lower than the screen the bottom of the window is). The part draws the same two surfaces as `screenpart_Window.zmlinc`, from the globals of `frames.zmlinc` (`$window_popup_header_height`, `$window_footer_height`).
 
 ## Dialogs
@@ -154,7 +226,7 @@ A dialog is a window the screen sizes itself, with `dialog_width` and `dialog_he
 ## Shared window parts
 
 - **A part that includes a frame** (`screenpart_ConfigScreen`) is a frame plus a body: it includes the frame and its own body. A screen that includes this part gets the frame origin, and puts what it adds in a body of its own, at the same body rectangle, so that its widgets and the part's line up. It is a part like any other (there is no separate kind of file for it), named for what it is.
-- **A screen that is nothing but a frame and its body** includes the frame part of its size (`screenpart_ScreenLarge`, `_Medium`, `_Small`, `_Full`, `_Wizard`) and hands it the body as `content`. The part places the frame and then the body in the frame's body rectangle (`content_dx`/`content_dy` move the body further in):
+- **A screen that is nothing but a frame and its body** includes the frame part of its size (`screenpart_ScreenLarge`, `_Medium`, `_Small`, `_Full`, `_Wizard`) and hands it the body as `content`. The part places the frame and then the body in the frame's body rectangle:
 
   ```yaml
   screen:
@@ -164,22 +236,30 @@ A dialog is a window the screen sizes itself, with `dialog_width` and `dialog_he
       - include:
           file: "screenpart_ScreenLarge"
           position: "0,0"
-          width: "$screen_width"
-          height: "$screen_height"
+          width: "$width"
+          height: "$height"
           content: "screenpart_LogManagerBody"
   ```
 
-- **Loops and tables in a body**: a body can repeat its columns with a `for` or arrange its elements in a `table` (see [Authoring in ZAML](Authoring-in-ZAML)). A six-column screen:
+- **Loops in a table**: a `for` makes the columns or the cells of a table (see [Authoring in ZAML](Authoring-in-ZAML)). A six-column screen, its lists under a row of 206:
 
   ```yaml
-  - for:
-      var: "$i"
-      range: [0, 5]
+  - table:
+      width: "$width"
+      height: "$height"
+      columns: ["$width/6", "$width/6", "$width/6", "$width/6", "$width/6", "$width/6"]
+      rows: [206, "*"]
       body:
-        - widget:
-            position: "$i*$width/6,206"
-            size: "$width/6,$height-206"
-            source: "list$i"
+        - row:
+            - cell: {colspan: 6}
+        - row:
+            - for:
+                var: "$i"
+                range: [0, 5]
+                body:
+                  - cell:
+                      children:
+                        - widget: {name: "list$i", source: "list$i"}
   ```
 
 ## Resolution and the output
@@ -196,7 +276,7 @@ output:
         yres: "1080"
 ```
 
-**A plugin skin does not declare it.** enigma2 does not only read the `<output id="0">` of the primary skin: it reads it in *every* skin it loads, and each time it re-applies its built-in defaults for a set of font aliases (`Body`, `SelectionList`, ...) and list parameters (`SelectionListDescr`, `SelectionListLock`, `ExpandableListIcon`, ...) on top of what the primary skin has set. A plugin skin with an `<output>` would reset those values of the primary skin the moment the plugin loads. The compiler does not need the tag from a plugin: a skin that has read no `<resolution>` is compiled as 1920x1080, which is what `$output_width`/`$output_height` (the full-screen window) and `$screen_width`/`$screen_height` of a `position: "fill"` screen are calculated from. A plugin designed for another output says so with `resolution: "..."` on its screens, which makes enigma2 scale them.
+**A plugin skin does not declare it.** enigma2 does not only read the `<output id="0">` of the primary skin: it reads it in *every* skin it loads, and each time it re-applies its built-in defaults for a set of font aliases (`Body`, `SelectionList`, ...) and list parameters (`SelectionListDescr`, `SelectionListLock`, `ExpandableListIcon`, ...) on top of what the primary skin has set. A plugin skin with an `<output>` would reset those values of the primary skin the moment the plugin loads. The compiler does not need the tag from a plugin: a skin that has read no `<resolution>` is compiled as 1920x1080, which is what `$output_width`/`$output_height` (the full-screen window) and the `$width`/`$height` of a `position: "fill"` screen are calculated from. A plugin designed for another output says so with `resolution: "..."` on its screens, which makes enigma2 scale them.
 
 A display skin is the exception: the loader ignores the `<output id="1">` of a display skin, so `DisplaySkinCockpit` can declare its 396x240 (`display_output.zmlinc`) without side effects.
 
@@ -253,7 +333,7 @@ The SVG of a screen is more than a picture: every box knows which line of which 
 
 *`zml2svg screen_About.zmlinc`. The legend in the header names the files, the id on a box says which one it came from and the line in it.*
 
-The big box in the picture is `#5:13 AboutScrollLabel`: line 13 of file 5, which the legend says is `screenpart_AboutBody.zmlinc`. The pager is `#6:11`, line 11 of `screenpart_Pager.zmlinc`. You do not search the skin for the widget: open that file at that line (`Ctrl+G` in most editors). An element that a loop, table, box or list made has the line it is written on, so every pass of a loop shows the same line. The tooltip of a box shows the same `file:line` and the compiled element with its attributes as numbers, so you also see what your formula `$width,726` came out as.
+The big box in the picture is `#5:13 AboutScrollLabel`: line 13 of file 5, which the legend says is `screenpart_AboutBody.zmlinc`. The pager is `#6:11`, line 11 of `screenpart_Pager.zmlinc`. You do not search the skin for the widget: open that file at that line (`Ctrl+G` in most editors). An element that a loop, table, box or list made has the line it is written on, so every pass of a loop shows the same line. The tooltip of a box shows the same `file:line` and the compiled element with its attributes as numbers, so you also see what your formula (the `"$height-30"` of a row, below) came out as.
 
 The ids tell you *whose* element you are looking at, too: `#1`...`#4` are the parts of the frame (`screenpart_WindowBase`, `...WindowHeader`, `...Clock`, `...WindowFooter`). If a box of the frame is wrong, it is wrong in all screens: change the frame (`Common`, `frames.zmlinc`), not the screen.
 
@@ -274,11 +354,7 @@ In the picture the label stops about 40 px above the pager. In the body, the lab
       - row:
           - cell:
               children:
-                - widget:
-                    name: "AboutScrollLabel"
-                    position: "0,0"
-                    # was: "$width,726"
-                    size: "$width,$height-30"
+                - widget: {name: "AboutScrollLabel", font: "md_body_medium"}    # takes its cell: no size to change
 ```
 
 (Only the label's row is shown; the other rows stay.) Draw again, and the box now ends just above the pager, whatever the size of the window is. Because the picture is made of the sources, a wrong guess costs nothing and there is nothing to deploy.
@@ -313,10 +389,10 @@ When you do not know the numbers, open the SVG in a vector editor (Inkscape), mo
 
 - **A typo in an attribute name is not an error.** `pposition: "135,160"` compiled and ran, with a widget at `0,0`. A compiled skin of widgets without a `position` is worth a look.
 - **A widget taller than its window** spills over the footer; one wider than the window is cut by the display. The body check above finds them.
-- **A list whose height is not a multiple of its `itemHeight`** shows whole rows only and leaves the rest as a blank strip at the bottom (a list of 635 pixels with 45 pixel rows shows 14 rows and 5 pixels of nothing). The opposite is worse: a list of 703 pixels with 141 pixel rows clips the fifth row. Write the height as rows times the row height: the standard row is `$list_item_height` (45), a global of `lists.zmlinc`, so `size: "$width,13*$list_item_height"` is 13 rows and a change of the row height cannot leave a half row. Where the list fills the body, make the height a whole number of rows: `size: "$width,($height-206)/140*140"`. The same goes for a cell that has its own width and height in a `TemplatedMultiContent`-like convert (TVMagazineCockpit): derive them from the list (`width: "$width/6"`) instead of repeating the pixels of an older frame.
+- **A list whose height is not a multiple of its `itemHeight`** shows whole rows only and leaves the rest as a blank strip at the bottom (a list of 635 pixels with 45 pixel rows shows 14 rows and 5 pixels of nothing). The opposite is worse: a list of 703 pixels with 141 pixel rows clips the fifth row. Write the height as rows times the row height: the standard row is `$list_item_height` (45), a global of `lists.zmlinc`, so a table row of `"13*$list_item_height"` is 13 rows and a change of the row height cannot leave a half row. A list in a cell without a size is given the width of the cell and a whole number of rows of its height, so a `"*"` row that holds a list has no half row either (`size: "e,e"` gives it the whole cell). The same goes for a cell that has its own width and height in a `TemplatedMultiContent`-like convert (TVMagazineCockpit): derive them from the list (`width: "$width/6"`) instead of repeating the pixels of an older frame.
 - **Numbers that belong to the frame** (`96` as a top margin, `1696` as the width of the window) in a screen. They are the reason the same window looks different in two screens.
-- **A part without `$width`/`$height` included with a `size`.** The size is ignored; the part is as big as it is.
-- **`$width` that is "whatever was left over"** from an earlier include. Pass `width` or `size` to every part that needs one.
+- **A part included without a size**, or one that uses a variable it does not declare. The compiler reports both as errors: pass `width` and `height` (`e` in a cell) and declare what the part uses.
+- **A nudge instead of a row or a column.** `position: "0,7"` or `e-4` on an element means a row, a column or a `valign` is missing from the table. Give the gap its own row or column.
 - **A full-bleed layout in a padded body.** EPG grids that run to the edge of the window have two choices: a `Full` frame with a smaller padding, or the grid inside the body with an even margin. Not edge-to-edge numbers in the body.
 - **A small overlay with `backgroundColor: "md_transparent"` punches a hole in the screen below it** (an icon over a settings screen shows the live TV through it). A screen paints its background by *overwriting* the framebuffer, and a transparent colour overwrites it with alpha 0, which is what the video plane shows through (`executeClear()` of the GLES renderer). Give the overlay an opaque tile that covers the whole window, like `Mute` and `UnhandledKey` (a rounded `md_surface` `eLabel`, the screen with `cornerRadius: "$radius_popup"`), or set `alphaBlend: "1"` on the screen (tested on the box with `UnhandledKey`: the hand icon is drawn over the settings screen and the live TV no longer shows through). Not `transparent: "1"` on the screen: `eWindow` does not pass that on to the widget that paints the background, so it does nothing. A transparent background is right only where the video is meant to show: the infobar, a PiG.
 
@@ -325,7 +401,7 @@ When you do not know the numbers, open the SVG in a vector editor (Inkscape), mo
 1. Pick the frame; include it with `position: "center"` (a dialog: where it goes).
 2. Set `title`; do not draw a title.
 3. Include `screenpart_<Name>Body` at `$window_<frame>_body_x,_y` with `$window_<frame>_body_width,_height`.
-4. In the body: origin `0,0`, widths from `$width`, heights from `$height`, edges with `$width-N` / `$height-N`.
+4. In the body: a table over `0,0` to `$width,$height`; content that does not fill it is a table with its own `position` and size. The elements take the size of their cell (`e`, `e-N`); a text is centred in its row (`valign: "center"`) and the space between rows is a row height or the table's `spacing`.
 5. Keep header/footer-area widgets, window backdrops and hidden widgets in the screen.
 6. Use a part only if two screens need it, and write it like a body.
 7. Draw it (`zml2svg`) and check the boxes against the body rectangle.

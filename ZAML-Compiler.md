@@ -17,9 +17,8 @@ The language itself (elements, variables, formulas, includes, parameters, frames
    - it is checked.
 4. **The result is written** to the `skin.xml` of the destination tree. `%PLUGIN%` is replaced by the name of the plugin, and `xmlpretty` formats the file.
 
-The order matters in two places:
+The order matters in one place:
 - **Variables and defaults** are known from the point where they are declared. A global, a color or a default can only be used after the file that declares it has been included, which is why `skin.zml` includes the globals, colors, fonts and defaults first.
-- **An include's own `position`** is resolved after the included file was worked through, so it can use the `$child_width`/`$child_height` of that file.
 
 ## Where an include is found
 
@@ -44,7 +43,7 @@ All positions in the output are relative to the screen, as enigma2 expects them:
 - In a screen that places a [frame](Authoring-in-ZAML#frames), everything else is moved by the frame's position, except the elements with `origin: "screen"`.
 - `fill`, `top`, `bottom`, `left` and `right` are left as they are.
 
-`$screen_width`/`$screen_height` are taken from the screen being compiled: its `size`, its `resolution`, or the size of the output. A `resolution` that the default widgets give a screen counts as if the screen said it, so a screen can leave `resolution` out.
+`$width`/`$height` of a screen are taken from the screen being compiled: its `size`, its `resolution`, or the size of the output. A `resolution` that the default widgets give a screen counts as if the screen said it, so a screen can leave `resolution` out.
 
 ## Default widgets
 
