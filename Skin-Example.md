@@ -1,6 +1,6 @@
 # Skin examples
 
-Examples from the Cockpit skins for the three constructs of ZAML — `for`, `table` and `list` (see [Authoring in ZAML](Authoring-in-ZAML)) — each with what the compiler makes of it, a whole screen built from a table and lists, and why most screens can be built that way.
+Examples from the Cockpit skins for the three constructs of Mosaic — `for`, `table` and `list` (see [Authoring in Mosaic](Authoring-in-Mosaic)) — each with what the compiler makes of it, a whole screen built from a table and lists, and why most screens can be built that way.
 
 ## Loops: `for`
 
@@ -11,11 +11,10 @@ The screen of TVMagazineCockpit:
 The screen is the frame (`screenpart_ScreenFull`) and its body, and the menu of the day in the header is an overlay body of its own:
 
 ```yaml
-# screen_TVMagazineCockpit.zmlinc
+# screen_TVMagazineCockpit.yml
 screen:
   backgroundColor: "md_transparent"
   name: "TVMagazineCockpit"
-  position: "fill"
   resolution: "1920,1080"
   children:
     - include:
@@ -35,7 +34,7 @@ screen:
 The body is a table of two rows: the prime time of six channels, and under it the events of these channels. Each row is a table of six equal columns, and its 2 x 6 cells are made by two loops (`for`):
 
 ```yaml
-# screenpart_TVMagazineCockpitBody.zmlinc
+# screenpart_TVMagazineCockpitBody.yml
 - param: {name: "width"}
 - param: {name: "height"}
 - table:
@@ -121,7 +120,7 @@ The compiler repeats the body of each loop: six prime time cells, each with its 
 
 ## Tables: `table`
 
-The body of the channel selection of MaterialSkinCockpit (`screenpart_ChannelSelectionBody.zmlinc`): the list of the services left, a vertical line, the information of the selected service right. The table has one row of the height of the body, and six columns: a margin, the list, a gap, the line, a gap and, with `*`, the rest of the width for the information. The cells say what is in them, not where it is: `e` is the size of the cell.
+The body of the channel selection of MaterialSkinCockpit (`screenpart_ChannelSelectionBody.yml`): the list of the services left, a vertical line, the information of the selected service right. The table has one row of the height of the body, and six columns: a margin, the list, a gap, the line, a gap and, with `*`, the rest of the width for the information. The cells say what is in them, not where it is: `e` is the size of the cell.
 
 ```yaml
 # the channel selection: the list of the services left, a vertical line, the information of the selected service right
@@ -181,7 +180,7 @@ Changing a column width (the gap, the list) moves everything right of it; no pos
 
 ## Lists: `list`
 
-The list of the jobs of JobCockpit (`screenpart_JobCockpitBody.zmlinc`). Every row of the list is two lines: the name of the job over the whole width (a cell with `colspan: 3`), and under it the state, a progress bar on its track and the percentage at the end. The row is written as a table; its cells hold the fields of the template.
+The list of the jobs of JobCockpit (`screenpart_JobCockpitBody.yml`). Every row of the list is two lines: the name of the job over the whole width (a cell with `colspan: 3`), and under it the state, a progress bar on its track and the percentage at the end. The row is written as a table; its cells hold the fields of the template.
 
 ```yaml
 - table:
@@ -261,10 +260,9 @@ The positions of the fields follow from the columns and rows: the bar and the pe
 The mount manager of MaterialSkinCockpit (`DevicesMountPanel`): the devices with an icon, their name and a description of each, a message while they are scanned, and the page indicator. The screen is the frame and the body, and the MENU key of the footer as an overlay:
 
 ```yaml
-# screen_DevicesMountPanel.zmlinc
+# screen_DevicesMountPanel.yml
 screen:
   name: "DevicesMountPanel"
-  position: "fill"
   title: "Mount Manager"
   children:
     # the frame of the medium window (window, header with the title, footer with the buttons) and the body in it
@@ -285,7 +283,7 @@ screen:
 The body is a stack (`vbox`, a table of one column whose rows are the items): the devices, then the pager, 2 pixels apart. The item with the devices holds the list, whose row is a table again (the icon over both lines, the name over the description), and the message, which is shown over the list while the devices are scanned:
 
 ```yaml
-# screenpart_DevicesMountPanelBody.zmlinc
+# screenpart_DevicesMountPanelBody.yml
 - param: {name: "width"}
 - param: {name: "height"}
 - vbox:
@@ -346,7 +344,7 @@ The screens of enigma2 are built from very few kinds of content, and nearly all 
 - **The body is a few rectangles in rows and columns.** A list (a menu, a setup list, the channels, the events of the EPG, the timers, recordings, files, devices, jobs, ...), maybe a second one next to it, an information pane (a description, a picon, the event, a cover, the picture of the TV), a status line, the page indicator. Side by side or one above the other: a table, with a `*` column or row for the part that takes the rest of the space.
 - **The repeated content is a list, and its row is a table again.** A row is a handful of fields: a name over a description, an icon over two lines, a value at the right end, a progress bar on its track. Written as columns and rows (`colspan`, `rowspan`, `padding`), the template needs no position of the fields in the row: a field has one only where it is smaller than its cell. Lists that enigma2 fills itself (a setup list, a menu) are a single widget in their cell.
 - **Sizes are relative.** `*` columns and rows, `e` in a cell, `$width`/`$height` of the body: the same body works in every frame, and a list is made a whole number of rows high from the space it gets. A changed column width or row height moves everything after it; nothing is recalculated by hand.
-- **The source reads like the screen.** Rows from top to bottom, cells from left to right, each with a comment of what it is; `zml2tablesvg` draws the cells with their line in the source, `zml2svg` the elements in them.
+- **The source reads like the screen.** Rows from top to bottom, cells from left to right, each with a comment of what it is; `yml2tablesvg` draws the cells with their line in the source, `yml2svg` the elements in them.
 
 So a new screen is: the frame of the right size, a body table with a cell for each region, a list (or a widget enigma2 fills) in the cells that repeat, the pager in the last row. All the bodies of the Cockpit skins are laid out this way. Even the ones that look different are a table of one cell: a grid drawn by its own widget (the EPG grid, the menu grid), a wizard, a log that is one scrolling text over the whole body, or a single list.
 

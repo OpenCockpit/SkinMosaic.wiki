@@ -4,5 +4,5 @@
 - [Getting started](Getting-Started)
 - [Skin examples](Skin-Example)
 - [Skin design guide](Skin-Design-Guide)
-- [Authoring in ZAML](Authoring-in-ZAML)
-- [The ZAML compiler](ZAML-Compiler)
+- [Authoring in Mosaic](Authoring-in-Mosaic)
+- [The Mosaic compiler](Mosaic-Compiler)

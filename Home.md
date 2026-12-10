@@ -23,24 +23,24 @@ The tables are a design language only: the compiler turns them into plain elemen
 
 ## Source and output
 
-A skin is written in **ZAML** (Zenith Advanced Markup Language): a `skin.zml` and the `.zmlinc` parts it includes, see [Authoring in ZAML](Authoring-in-ZAML). `zmlcompile` compiles it into the **XML** enigma2 itself understands, the `skin.xml` the box loads, see [The ZAML compiler](ZAML-Compiler).
+A skin is written in **Mosaic**: a `skin.yml` and the `.yml` parts it includes, see [Authoring in Mosaic](Authoring-in-Mosaic). `ymlcompile` compiles it into the **XML** enigma2 itself understands, the `skin.xml` the box loads, see [The Mosaic compiler](Mosaic-Compiler).
 
 All plugins share the same compiler and the same `Common` directory of reusable building blocks (buttons, title bars, colors, frames, ...).
 
 ```mermaid
 flowchart TD
-    SKIN["skin.zml<br/>the skin: what it includes"] --> XMLINC{{"zmlcompile<br/>the compiler"}}
-    PARTS[".zmlinc<br/>screens, bodies, parts"] --> XMLINC
-    COMMON[("Common/<br/>shared .zmlinc building blocks")] --> XMLINC
-    XMLINC --> FINAL(["skin.xml<br/>compiled, what enigma2 loads"])
+    SKIN["skin.yml<br/>the skin: what it includes"] --> COMPILER{{"ymlcompile<br/>the compiler"}}
+    PARTS[".yml<br/>screens, bodies, parts"] --> COMPILER
+    COMMON[("Common/<br/>shared .yml building blocks")] --> COMPILER
+    COMPILER --> FINAL(["skin.xml<br/>compiled, what enigma2 loads"])
 ```
 
 ## Pages
 
 | Page | Content |
 |---|---|
-| [Getting started](Getting-Started) | Installation, the `zmlcompile` command, the directories and git repositories (src, cmn, dst) and how a skin is compiled |
+| [Getting started](Getting-Started) | Installation, the `ymlcompile` command, the directories and git repositories (src, cmn, dst) and how a skin is compiled |
 | [Skin examples](Skin-Example) | Examples of `for`, `table` and `list` from the Cockpit skins, each with what it becomes, a whole screen built from a table and lists, why most screens fit that pattern, and the layout graphic generated during compile |
 | [Skin design guide](Skin-Design-Guide) | How to structure a screen (frame, header, body, footer), the frame variables, writing a body with `$width`/`$height`, dialogs, the output resolution, checking a layout and changing a skin with the SVG tools |
-| [Authoring in ZAML](Authoring-in-ZAML) | The language, from the simple constructs to the complex ones: syntax, elements, variables, formulas, includes and parameters, frames, default widgets, loops, tables, list templates and lists, and the tools |
-| [The ZAML compiler](ZAML-Compiler) | How the compiler works through a skin: the steps of a compile, where an include is found, how positions and default widgets are resolved, what it checks and reports, and how it is run |
+| [Authoring in Mosaic](Authoring-in-Mosaic) | The language, from the simple constructs to the complex ones: syntax, elements, variables, formulas, includes and parameters, frames, default widgets, loops, tables, list templates and lists, and the tools |
+| [The Mosaic compiler](Mosaic-Compiler) | How the compiler works through a skin: the steps of a compile, where an include is found, how positions and default widgets are resolved, what it checks and reports, and how it is run |

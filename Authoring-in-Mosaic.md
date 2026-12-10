@@ -1,13 +1,13 @@
-# Authoring in ZAML
+# Authoring in Mosaic
 
-ZAML (Zenith Advanced Markup Language) is the language a SkinMosaic skin is written in. It describes the elements of an enigma2 skin (screens, widgets, labels, pixmaps, ...) as nested keys and values. It adds what a plain enigma2 skin does not have:
+Mosaic is the language a SkinMosaic skin is written in. It describes the elements of an enigma2 skin (screens, widgets, labels, pixmaps, ...) as nested keys and values. It adds what a plain enigma2 skin does not have:
 - variables and formulas;
 - includes with parameters, and relative positions;
 - frames and default widgets;
 - list templates written as fields;
 - loops, tables, stacks, and lists whose rows are tables.
 
-The compiler turns a skin written in ZAML into the flat XML enigma2 loads (see [The ZAML compiler](ZAML-Compiler)).
+The compiler turns a skin written in Mosaic into the flat XML enigma2 loads (see [The Mosaic compiler](Mosaic-Compiler)).
 
 This page goes from the simplest constructs to the most complex ones. Where it helps, it shows the XML a construct becomes.
 
@@ -33,8 +33,8 @@ This page goes from the simplest constructs to the most complex ones. Where it h
 
 | File | Content |
 |---|---|
-| `skin.zml` | a whole skin: the list of what it includes (its globals, its screens) |
-| `*.zmlinc` | a part of a skin: a screen, the body of a screen, a shared building block, a set of globals |
+| `skin.yml` | a whole skin: the list of what it includes (its globals, its screens) |
+| `*.yml` | a part of a skin: a screen, the body of a screen, a shared building block, a set of globals |
 
 The usual names are:
 - `screen_<Name>` for a screen;
@@ -43,7 +43,7 @@ The usual names are:
 
 ## Syntax
 
-The syntax of ZAML is small:
+The syntax of Mosaic is small:
 
 | Syntax | Example |
 |---|---|
@@ -254,7 +254,7 @@ What the included file can be:
 A file declares the parameters it takes at its top, with a default for the optional ones:
 
 ```yaml
-# screenpart_Pager.zmlinc
+# screenpart_Pager.yml
 - param: {name: "connection"}
 - param: {name: "pager_max_pages", default: "10"}
 - widget: {addon: "Pager", connection: "$connection", maxPages: "$pager_max_pages"}
@@ -277,7 +277,6 @@ A file whose `screen` says `frame: "true"` is a frame: a window that a screen dr
 ```yaml
 screen:
   name: "CronTimers"
-  position: "fill"
   children:
     # the frame, centred
     - include: {file: "screenpart_Window", position: "center", size: "1182,600"}
@@ -331,9 +330,10 @@ The conditions are about the attributes the element sets in its own source:
 - When several defaults apply to an element, the one with more conditions wins. Between equally specific ones, the one declared last wins.
 - A condition that can't be read, or an `else` without a usable `if`, is reported and the block is left out, so it can never turn into a default for every element.
 - A default applies to the elements after the file that declares it has been included, in every screen; it is matched by the element's name (`widget`, `screen`, ...) and its conditions only.
-- Files with `Summary` in their name (the screens of the display) get no defaults of the main skin. A display skin declares its own in `display_defaults.zmlinc`.
+- Files with `Summary` in their name (the screens of the display) get no defaults of the main skin. A display skin declares its own in `display_defaults.yml`. So a `Summary` screen of a plugin says `position: "fill"` itself.
+- In the skins of the Cockpit plugins a screen that has a name gets `position: "fill"` from `defaults.yml` (`if name`): a screen that fills the output does not write it. A screen that places itself writes its `position` and its `size`.
 
-[The ZAML compiler](ZAML-Compiler#default-widgets) describes how the defaults are applied and reported.
+[The Mosaic compiler](Mosaic-Compiler#default-widgets) describes how the defaults are applied and reported.
 
 ## Loops: `for`
 
@@ -524,15 +524,15 @@ becomes, for a `$width` of 1000:
 
 A table that can't be laid out (no columns, a `*` without a `width`, too many cells in a row) is reported and left as it is.
 
-### Drawing the tables: `zml2tablesvg`
+### Drawing the tables: `yml2tablesvg`
 
 ```
-zml2tablesvg <.zml/.zmlinc file> [dst .svg file] [--size WxH] [-c commondir] [--srcdir dir]
+yml2tablesvg <.yml file> [dst .svg file] [--size WxH] [-c commondir] [--srcdir dir]
 ```
 
 This draws the tables of a source as an SVG: every table with its rows, columns and cells. Each cell is labelled with its place (`r2c3`: row 2, column 3) and the line it is written on in the source. A table in a cell of another one is drawn in another colour.
 
-- Only the tables are drawn, not what is in their cells: `zml2svg` draws that, see [Checking a layout](Skin-Design-Guide#checking-a-layout). The tables in the rows of a `list` aren't drawn.
+- Only the tables are drawn, not what is in their cells: `yml2svg` draws that, see [Checking a layout](Skin-Design-Guide#checking-a-layout). The tables in the rows of a `list` aren't drawn.
 - `--size` is the canvas, and the `$width`/`$height` of a part (default: the size of its screen, else 1920x1080).
 - Without a destination the SVG is written next to the source, as `<name>.tables.svg`.
 
@@ -570,7 +570,7 @@ Many tables have only one column or one row. A `vbox` stacks its items one below
 
 ## List templates: the `convert` cell
 
-A `Listbox` widget draws its rows with a `TemplatedMultiContent(Ex)` template. In enigma2 that template is a block of Python: `MultiContentEntry*` calls, `RT_*`/`BT_*` flags, fonts by their number. In ZAML it is the `cell` of the `convert`, a list of the fields of a row. This is the low-level form, with the position of every field written out; the row of a list is better written as a table, with a [`list`](#lists-list) (see below):
+A `Listbox` widget draws its rows with a `TemplatedMultiContent(Ex)` template. In enigma2 that template is a block of Python: `MultiContentEntry*` calls, `RT_*`/`BT_*` flags, fonts by their number. In Mosaic it is the `cell` of the `convert`, a list of the fields of a row. This is the low-level form, with the position of every field written out; the row of a list is better written as a table, with a [`list`](#lists-list) (see below):
 
 ```yaml
 - convert:
@@ -755,8 +755,8 @@ The space of the list (its cell or place, or, outside of a table or box, its own
 
 | Tool | Usage | Purpose |
 |---|---|---|
-| `zmlcompile` | `zmlcompile <domain> [srcbase] [dstbase] [cmnbase]` | compile the skins of a plugin (see [Getting started](Getting-Started)) |
+| `ymlcompile` | `ymlcompile <domain> [srcbase] [dstbase] [cmnbase]` | compile the skins of a plugin (see [Getting started](Getting-Started)) |
 | `xmlcompilescreen` | `xmlcompilescreen <domain> <screen_file or screen name> [srcbase] [dstbase] [cmnbase]` | compile one screen into the skin of the last full compile |
-| `zml2xml` | `zml2xml <.zml/.zmlinc file> [dst .xml/.xmlinc]` | convert one file to XML, e.g. to see what a table or a list becomes. Its variables and includes are left for the compiler. |
-| `zml2svg` | `zml2svg <file> [dst .svg] [--size WxH] ...` | draw the layout of a source (see [Checking a layout](Skin-Design-Guide#checking-a-layout)) |
-| `zml2tablesvg` | `zml2tablesvg <.zml/.zmlinc file> [dst .svg] [--size WxH] ...` | draw the tables of a source ([above](#drawing-the-tables-zml2tablesvg)) |
+| `yml2xml` | `yml2xml <.yml file> [dst .xml]` | convert one file to XML, e.g. to see what a table or a list becomes. Its variables and includes are left for the compiler. |
+| `yml2svg` | `yml2svg <file> [dst .svg] [--size WxH] ...` | draw the layout of a source (see [Checking a layout](Skin-Design-Guide#checking-a-layout)) |
+| `yml2tablesvg` | `yml2tablesvg <.yml file> [dst .svg] [--size WxH] ...` | draw the tables of a source ([above](#drawing-the-tables-yml2tablesvg)) |

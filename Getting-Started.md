@@ -11,7 +11,7 @@ git clone git@github.com:OpenCockpit/SkinMosaic.git
 ## Quick start
 
 ```
-zmlcompile <domain> [srcbase] [dstbase] [cmnbase]
+ymlcompile <domain> [srcbase] [dstbase] [cmnbase]
 ```
 
 `<domain>` is the plugin's directory name. The base directories are optional, see below.
@@ -22,33 +22,33 @@ A plugin's skin lives in three places, each its own git repository:
 
 | Role | Directory | Content |
 |---|---|---|
-| **src** | `<srcbase>/<domain>` (`$HOME/git/dev/<domain>`) | the plugin's development repository; its skin sources are in `src/skin/<skin>/`: `skin.zml` and the `*.zmlinc` of its screens, bodies and parts, and the plugin's own images in `src/skin/images/` |
+| **src** | `<srcbase>/<domain>` (`$HOME/git/dev/<domain>`) | the plugin's development repository; its skin sources are in `src/skin/<skin>/`: `skin.yml` and the `*.yml` of its screens, bodies and parts, and the plugin's own images in `src/skin/images/` |
 | **cmn** | `<cmnbase>/Common` (`$HOME/git/dev/Common`) | the shared building blocks of all plugins, in `src/skin/default/`: the frame (`screenpart_Window`), `frames`, `colors`, `fonts`, `defaults`, `lists`, the pager, the player parts, ..., with their icons and images |
 | **dst** | `<dstbase>/<domain>` (`$HOME/git/rel/<domain>`) | the plugin's release repository, what its package is built from; the compiled `skin.xml` is written to `src/skin/<skin>/` |
 
 ```mermaid
 flowchart LR
     subgraph DEV["$HOME/git/dev"]
-        SRC["src: &lt;domain&gt;/src/skin/&lt;skin&gt;<br/>skin.zml, *.zmlinc"]
-        CMN["cmn: Common/src/skin/default<br/>shared *.zmlinc, icons, images"]
+        SRC["src: &lt;domain&gt;/src/skin/&lt;skin&gt;<br/>skin.yml, *.yml"]
+        CMN["cmn: Common/src/skin/default<br/>shared *.yml, icons, images"]
     end
     subgraph REL["$HOME/git/rel"]
         DST["dst: &lt;domain&gt;/src/skin/&lt;skin&gt;<br/>skin.xml"]
     end
-    SRC -->|"zmlcompile (SkinMosaic)"| DST
+    SRC -->|"ymlcompile (SkinMosaic)"| DST
     CMN -.->|included| DST
 ```
 
-- **An include is looked up in src first, then in cmn**, so a plugin overrides a shared building block by placing a `.zmlinc` of the same name in its own skin directory (see [Where an include is found](ZAML-Compiler#where-an-include-is-found)).
-- **A skin variant is compiled if its directory exists in dst**: `zmlcompile` goes through the directories of `<dstbase>/<domain>/src/skin` and compiles the ones that have a `skin.zml` in src.
-- **Only dst is packaged**: the package of a plugin installs its compiled `skin.xml` (and images), not the ZAML sources.
+- **An include is looked up in src first, then in cmn**, so a plugin overrides a shared building block by placing a `.yml` of the same name in its own skin directory (see [Where an include is found](Mosaic-Compiler#where-an-include-is-found)).
+- **A skin variant is compiled if its directory exists in dst**: `ymlcompile` goes through the directories of `<dstbase>/<domain>/src/skin` and compiles the ones that have a `skin.yml` in src.
+- **Only dst is packaged**: the package of a plugin installs its compiled `skin.xml` (and images), not the Mosaic sources.
 - **SkinMosaic** itself is in `$HOME/git/dev/SkinMosaic`, on the `PATH`.
 
-The base directories default to `$HOME/git/dev` (src and cmn) and `$HOME/git/rel` (dst); pass them to `zmlcompile` to build against a different checkout (e.g. a worktree) without touching `$HOME/git`.
+The base directories default to `$HOME/git/dev` (src and cmn) and `$HOME/git/rel` (dst); pass them to `ymlcompile` to build against a different checkout (e.g. a worktree) without touching `$HOME/git`.
 
 ## How a skin is compiled
 
-For every skin variant of the plugin (the directories of `src/skin`, e.g. `default`), `zmlcompile` converts `skin.zml` and compiles it, with everything it includes, into the flat `skin.xml` of the dst tree. [The ZAML compiler](ZAML-Compiler#how-a-skin-is-compiled) describes the steps.
+For every skin variant of the plugin (the directories of `src/skin`, e.g. `default`), `ymlcompile` converts `skin.yml` and compiles it, with everything it includes, into the flat `skin.xml` of the dst tree. [The Mosaic compiler](Mosaic-Compiler#how-a-skin-is-compiled) describes the steps.
 
 ## Compiling one screen
 
