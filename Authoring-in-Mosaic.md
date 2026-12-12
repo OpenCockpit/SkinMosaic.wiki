@@ -34,7 +34,7 @@ This page goes from the simplest constructs to the most complex ones. Where it h
 | File | Content |
 |---|---|
 | `skin.yml` | a whole skin: the list of what it includes (its globals, its screens) |
-| `*.yml` | a part of a skin: a screen, the body of a screen, a shared building block, a set of globals |
+| `screenpart_*.yml` | a part of a skin: a screen, the body of a screen, a shared building block, a set of globals |
 
 The usual names are:
 - `screen_<Name>` for a screen;
