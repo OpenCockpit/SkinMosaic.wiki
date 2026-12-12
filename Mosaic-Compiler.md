@@ -29,7 +29,7 @@ The order matters in one place:
 3. the `Common` directory of the skin variant (`Common/src/skin/default`);
 4. the directory above that one.
 
-The first one found wins, so a plugin replaces a shared part of `Common` with a file of the same name in its own directory. In each directory a `.xml` (verbatim XML, e.g. made by a tool) wins over a `.yml`. A file named `applet_*` is inserted as it is.
+The first one found wins, so a plugin replaces a shared part of `Common` with a file of the same name in its own directory. In each directory a `.xml` (verbatim XML, e.g. made by a tool) wins over a `.yml`. A file named `applet_*` is the XML of an applet: it is inserted as it is, with its `$variables` and the parameters of the include replaced (see [Applets in a file of their own](Authoring-in-Mosaic#applets-in-a-file-of-their-own)).
 
 A part that is not found is reported: `ERROR: inc file: ... not found.`
 

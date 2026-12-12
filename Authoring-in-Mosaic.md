@@ -39,7 +39,7 @@ This page goes from the simplest constructs to the most complex ones. Where it h
 The usual names are:
 - `screen_<Name>` for a screen;
 - `screenpart_<Name>` for a part of a screen;
-- `applet_<Name>` for XML that is inserted as it is (see [Includes](#includes)).
+- `applet_<Name>` for an `applet` that is written as XML and inserted as it is (see [Includes](#includes)); by convention it is named after the file whose applet it is (`applet_screenpart_Menu.xml` for `screenpart_Menu.yml`).
 
 ## Syntax
 
@@ -247,7 +247,38 @@ What the included file can be:
 - **A single `screen`.** Included inside another element, the screen element itself is dropped and its content is inserted.
   - Its `size` or `resolution` still gives `$width`/`$height` while the file is compiled, and its `frame` makes it a [frame](#frames).
   - Its other attributes (`position`, `title`, ...) have no effect there, and a part that has any is warned about.
-- **A file named `applet_*`**: XML that is inserted as it is, without any processing.
+- **A file named `applet_*`**: the XML of an [`applet`](#syntax), inserted as it is, with its [`$variables`](#variables) replaced. See [Applets in a file of their own](#applets-in-a-file-of-their-own).
+
+### Applets in a file of their own
+
+An applet is Python code, and a long one is easier to read and to edit as code than as a block of text in a `.yml`. It can be written as XML in a file named `applet_<Name>.xml` and included:
+
+`applet_screenpart_CxMenuApplet.xml`:
+
+```xml
+<param name="iconSize"/>
+<param name="insideLength" default="80"/>
+<applet type="onContentChanged">from Components.config import config
+iconSize = $iconSize
+insideLength = $insideLength
+if len(name) &gt; insideLength:
+    name = name[:insideLength] + "…"</applet>
+```
+
+```yaml
+- include: {file: "applet_screenpart_CxMenuApplet", iconSize: "96", insideLength: "120"}
+```
+
+- **The file is the whole `<applet>` element**, and the compiler inserts it where the include is: next to the other elements of a screen, or inside the `children` of another element. It is not read as Mosaic: there are no tables or loops in it, and none of the checks.
+- **The Python is escaped as XML:** `&lt;` for `<`, `&gt;` for `>` and `&amp;` for `&`. Write the code from the first column, not indented under the tag: enigma2 strips the text of an applet as a whole, so only the indentation of its first line goes, and the other lines keep theirs. Comments of the Python (`#`) are part of the code. An XML comment in the file is inserted too, and ends up in the skin.
+- **`$variables` are replaced** as they are in an `applet` of a `.yml`: the ones the skin defines (the colors, the globals such as `$radius_window`, the `local`s of the including file) and the parameters of the include. A name that nothing defines is left as it is and is not an error, because Python code may contain a `$`.
+- **Parameters** are declared at the top of the file, before the `<applet>`, with `<param name="x"/>` (required) or `<param name="x" default="y"/>`, and the include gives them as keys, like those of a part:
+  - A required parameter that the include does not give is an error: `ERROR: include applet_screenpart_CxMenuApplet: parameter iconSize is required`. Without a declaration a missing one is not noticed, and the applet stays with a literal `$iconSize` in its code.
+  - A key that is not a parameter (usually a typo) is a warning.
+  - The `<param>` lines are not part of the text that is inserted.
+  - The keys of an applet include are put back after it, declared or not, so they do not stay behind for the includes that follow.
+- **A value that differs between the screens that include the applet** is a parameter of it; a value that is the same for all of them is a global of the skin.
+- Written in the `.yml` itself, an `applet` is processed the same way, except that it cannot declare parameters: it sees the variables of the file it is in.
 
 ## Parameters
 
