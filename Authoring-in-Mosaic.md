@@ -788,6 +788,7 @@ The space of the list (its cell or place, or, outside of a table or box, its own
 |---|---|---|
 | `ymlcompile` | `ymlcompile <domain> [srcbase] [dstbase] [cmnbase]` | compile the skins of a plugin (see [Getting started](Getting-Started)) |
 | `xmlcompilescreen` | `xmlcompilescreen <domain> <screen_file or screen name> [srcbase] [dstbase] [cmnbase]` | compile one screen into the skin of the last full compile |
+| `xmlinc` | `xmlinc <source file> <destination file> [<destination dir> [<common dir>]]` | compile one `skin.xml` with its includes; without the directories, the skin is all in the directory of the source (see [A skin in one directory](Getting-Started#a-skin-in-one-directory)) |
 | `yml2xml` | `yml2xml <.yml file> [dst .xml]` | convert one file to XML, e.g. to see what a table or a list becomes. Its variables and includes are left for the compiler. |
 | `yml2svg` | `yml2svg <file> [dst .svg] [--size WxH] ...` | draw the layout of a source (see [Checking a layout](Skin-Design-Guide#checking-a-layout)) |
 | `yml2tablesvg` | `yml2tablesvg <.yml file> [dst .svg] [--size WxH] ...` | draw the tables of a source ([above](#drawing-the-tables-yml2tablesvg)) |

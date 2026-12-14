@@ -29,6 +29,8 @@ The order matters in one place:
 3. the `Common` directory of the skin variant (`Common/src/skin/default`);
 4. the directory above that one.
 
+In the one-directory mode (the destination dir and the common dir are not given, see [A skin in one directory](Getting-Started#a-skin-in-one-directory)) the directory of the skin is also the common directory: only the first two places are searched, and every part has to be there.
+
 The first one found wins, so a plugin replaces a shared part of `Common` with a file of the same name in its own directory. In each directory a `.xml` (verbatim XML, e.g. made by a tool) wins over a `.yml`. A file named `applet_*` is the XML of an applet: it is inserted as it is, with its `$variables` and the parameters of the include replaced (see [Applets in a file of their own](Authoring-in-Mosaic#applets-in-a-file-of-their-own)).
 
 A part that is not found is reported: `ERROR: inc file: ... not found.`
@@ -77,7 +79,7 @@ For every element outside a `defaults` block, the compiler fills in the attribut
 
 The compiler is run per skin by `ymlcompile`. `xmlcompilescreen` compiles a single screen into the skin of the last full compile (see [Getting started](Getting-Started)).
 
-When run directly, the compiler has two options for maintaining the sources:
+When run directly (`xmlinc <source file> <destination file> [<destination dir> [<common dir>]]`), the compiler takes the destination and the common directory from the arguments; without them both are the directory of the source file, which is all a self-contained skin needs (see [A skin in one directory](Getting-Started#a-skin-in-one-directory)). It has two options for maintaining the sources:
 
 - `--marks` makes every element of a converted `.yml` carry an `_src="path:line"` that points back to its line in the source.
 - `--redundant <file>` (with `--marks`) writes a report of the attributes the sources set that are exactly what the default widgets would fill in anyway.

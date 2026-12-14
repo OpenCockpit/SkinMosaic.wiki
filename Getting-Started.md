@@ -46,6 +46,21 @@ flowchart LR
 
 The base directories default to `$HOME/git/dev` (src and cmn) and `$HOME/git/rel` (dst); pass them to `ymlcompile` to build against a different checkout (e.g. a worktree) without touching `$HOME/git`.
 
+## A skin in one directory
+
+A skin that is all in one directory needs no src, cmn and dst: give the compiler the `skin.xml` (see [`yml2xml`](Authoring-in-Mosaic#tools)) and the file to write, and it uses the directory of the source for all three:
+
+```
+yml2xml skin.yml skin.xml
+xmlinc skin.xml out.xml
+```
+
+Every part the skin includes has to be in that directory (or the one above it): there is no `Common` to fall back on, so a part that is not there is reported as `ERROR: inc file: ... not found.` A skin that uses the shared parts gives the common directory (and the destination, if it differs from the source) as the third and fourth argument:
+
+```
+xmlinc <source file> <destination file> [<destination dir> [<common dir>]]
+```
+
 ## How a skin is compiled
 
 For every skin variant of the plugin (the directories of `src/skin`, e.g. `default`), `ymlcompile` converts `skin.yml` and compiles it, with everything it includes, into the flat `skin.xml` of the dst tree. [The Mosaic compiler](Mosaic-Compiler#how-a-skin-is-compiled) describes the steps.
