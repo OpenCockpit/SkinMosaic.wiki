@@ -224,7 +224,7 @@ The colors, fonts and resolution of a skin are elements of enigma2 that also tel
 ## Includes
 
 ```yaml
-- include: {file: "screenpart_Pager", position: "0,0", width: "e", height: "25", connection: "list"}
+- include: {file: "screenpart_Pager", position: "0,0", size: "e,25", connection: "list"}
 ```
 
 An `include` is replaced by the content of the file it names:
@@ -233,13 +233,29 @@ An `include` is replaced by the content of the file it names:
   - The compiler looks for it next to the source, then in the directory above, then in the `Common` directory of the skin and the directory above that one.
   - The first one found wins, so a plugin can replace a shared part with a file of the same name.
 - **`position`** is added to every position in the included content, at every depth, so a part is designed at `0,0` and placed by its include.
-  - `center`, `center,N` or `N,center` centres the included content (the right and bottom edge of its elements, in its own coordinates) on the screen. Where the size of the part is known, pass it in (`width`, `height`) and place the part by a table cell instead.
-- **`size`** (or `width` and `height`) is the size the part gets: `$width` and `$height` inside it. They are put back when the include is done.
-  - A part (`screenpart_*`) is always given its size. An include without `size`, or `width` and `height`, is an error, so a part never takes the size of whatever includes it by accident. A part that is to fill what it is in says so: `width: "$width"`, `height: "$height"`, or `e` in a table cell.
+  - `center`, `center,N` or `N,center` centres the included content (the right and bottom edge of its elements, in its own coordinates) on the screen. Where the size of the part is known, pass it in (`size`) and place the part by a table cell instead.
+- **`size`** is the size the part gets: `$width` and `$height` inside it. They are put back when the include is done. See [`size`, `width` and `height`](#size-width-and-height).
+  - A part (`screenpart_*`) is always given its size. An include without `size`, or `width` and `height`, is an error, so a part never takes the size of whatever includes it by accident. A part that is to fill what it is in says so: `size: "$width,$height"`, or `e` in a table cell.
   - A part is self-contained: it uses its own parameters, the loop variables of its `for`s and the global constants of the skin (colors, fonts, radii, list and window metrics), and nothing that its includer happens to have set. So a part declares its parameters (`width` and `height` at least), and an include that gives it an attribute it doesn't declare is an error.
   - A part that declares `width` and `height` as parameters declares them without a default (`- param: {name: "width"}`), which makes the compiler report a missing one a second time, by name.
 - **Any other key** is a variable inside the included file: `connection: "list"` is `$connection` there.
-- **The size is passed in, not measured.** An include is given its `position`, `width` and `height` (a table cell can give them with `e`), so nothing needs the size of what the file contained. The variables `$child_width` and `$child_height`, which used to hold it after an include, no longer exist.
+- **The size is passed in, not measured.** An include is given its `position` and `size` (a table cell can give the size with `e`), so nothing needs the size of what the file contained. The variables `$child_width` and `$child_height`, which used to hold it after an include, no longer exist.
+
+### `size`, `width` and `height`
+
+`size: "w,h"` is short for `width: "w"` and `height: "h"`. It works wherever the two are keys of the compiler: an
+`include`, a `table`, a `vbox` or `hbox`, an item or `- cell:` of a box, and the `item` of a [list](#lists-list).
+The part that is included still sees `$width` and `$height`, and declares them as its parameters.
+
+```yaml
+- include: {file: "screenpart_Window", size: "1182,600"}
+- table:
+    size: "$width,$height"
+```
+
+- Write `width` or `height` alone where only one of them is given, as for the item of a stack.
+- Giving `size` together with `width` or `height` is an error. In a box, an element that says its size in the direction of the stack and has a `size` besides keeps that `size` as its own.
+- The service list template items (`- item: {type: ..., width: ..., height: ...}`) are read by enigma2 and have no `size`.
 
 What the included file can be:
 
@@ -312,7 +328,7 @@ screen:
     # the frame, centred
     - include: {file: "screenpart_Window", position: "center", size: "1182,600"}
     # the body, relative to the frame: its rectangle is the one the frame says
-    - include: {file: "screenpart_CronTimersBody", position: "26,137", width: "1130", height: "405"}
+    - include: {file: "screenpart_CronTimersBody", position: "26,137", size: "1130,405"}
 ```
 
 - In a screen that places a frame, everything else is positioned relative to the frame's top left corner. The screen's own coordinates don't repeat the frame's offset.
@@ -372,8 +388,7 @@ A loop repeats a block, once per number or per value:
 
 ```yaml
 - table:
-    width: "$width"
-    height: "$height"
+    size: "$width,$height"
     columns: ["$width/6", "$width/6", "$width/6", "$width/6", "$width/6", "$width/6"]
     rows: ["*"]
     body:
@@ -424,8 +439,7 @@ It works out where every cell is, and its cells hold elements that are placed re
 ```yaml
 - table:
     position: "$x,$y"
-    width: "$width"
-    height: "$height"
+    size: "$width,$height"
     columns: [85, "*", 60]
     rows: [45, 45, "*"]
     spacing: "8,4"
@@ -445,7 +459,7 @@ It works out where every cell is, and its cells hold elements that are placed re
 | Key | Meaning |
 |---|---|
 | `position` | the top left corner of the table (default `0,0`) |
-| `width`, `height` | the size of the table: needed only for a `*` column or row |
+| `size` | the size of the table: needed only for a `*` column or row. `width` or `height` alone where only one is needed |
 | `columns` | the column widths: a number, a formula, or `*` for the rest. `"2*"` takes twice as much of the rest as `"*"`. |
 | `rows` | the row heights, the same way. Rows beyond the list have the height of its last entry. |
 | `spacing` | the space between the columns and between the rows: `"8,4"`, or `"8"` for both |
@@ -573,8 +587,7 @@ Many tables have only one column or one row. A `vbox` stacks its items one below
 
 ```yaml
 - vbox:
-    width: "$width"
-    height: "$height"
+    size: "$width,$height"
     padding: "8"
     spacing: 2
     body:
@@ -586,7 +599,7 @@ Many tables have only one column or one row. A `vbox` stacks its items one below
 
 | Key | Meaning |
 |---|---|
-| `position`, `width`, `height`, `padding` | as for a [table](#tables-table) |
+| `position`, `size`, `padding` | as for a [table](#tables-table) |
 | `spacing` | the space between neighbouring items (default 0) |
 | `body` | the items |
 
@@ -596,7 +609,7 @@ Many tables have only one column or one row. A `vbox` stacks its items one below
 - `position` and `size` are relative to the item's place, as in a table cell, and lists fit their rows the same way.
 - `- space: 12` is a gap of its own. It replaces the `spacing` at that place; it does not add to it.
 - Several elements in one place are a `- cell:` with `children`, e.g. `- cell: {height: "*", children: [...]}`.
-- An `include` is given the `width` and `height` of its place, so the part needs no sizes written. A part that declares parameters has to declare `width` and `height`.
+- An `include` is given the size of its place, so the part needs no sizes written. A part that declares parameters has to declare `width` and `height`.
 - Boxes, tables and lists can be items.
 
 ## List templates: the `convert` cell
@@ -699,7 +712,7 @@ A list is a `Listbox` widget whose rows are tables. Instead of a template with a
 | Key | Meaning |
 |---|---|
 | `height` | the height of a row (the `itemHeight` of the template): needed |
-| `width` | the width of a row (default: the width of the list's `size`) |
+| `width` | the width of a row (default: the width of the list's `size`). `size` gives it and the height together |
 | `padding` | the space around the table: `"all"`, `"left,right"` or `"left,right,top,bottom"` |
 | `selectionEnabled`, `scrollbarMode`, `orientation`, `itemWidth`, `border`, `vars` | the keys of the [template](#list-templates-the-convert-cell) |
 | `columns`, `rows`, `spacing`, `body` | the table of the row, as in a [table](#tables-table). `rows` is by default one row of the whole height. |
