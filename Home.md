@@ -1,5 +1,6 @@
 # SkinMosaic - Next generation Enigma2 skin design with a high level skin design language
 
+## Motivation
 An enigma2 skin is natively just a flat XML file: no includes, no macros, no relative positioning, no variables, no reuse. If you maintain more than one plugin and want a consistent look — or want to change a button style in one place instead of in every `skin.xml` that copy-pasted it — you're stuck hand-editing pixel coordinates in N files at once.
 
 Modern enigma2 distributions add some more advanced features like includes, templates, panels. But those only provide limited support for hierarchical design with reusable building blocks. As those skin elements are rendered directly on the box on the fly, those shortcomings were probably required due to limited box processing power. This can be avoided by using an offline skin compiler.
@@ -8,7 +9,7 @@ SkinMosaic doesn't change what enigma2 itself understands — it compiles a rich
 
 SkinMosaic is not just a theoretical design study but has proven to work. The system skin `MaterialSkinCockpit` with about 300 screens has been designed and compiled with it.
 
-## The mosaic skin design concpet: designing a skin in cells, not in pixels
+## The mosaic skin design concept: designing a skin in cells, not in pixels
 
 The idea that gave SkinMosaic its name: a screen is a **mosaic**. Instead of giving every element its own `position` and `size` in pixels, you cut the screen into rows and columns and put each element into a cell. A `table` says how the screen is divided (the widths of the columns, the heights of the rows, `*` for what is left, the `spacing` between the cells and the `padding` around them), and an element in a cell is placed relative to that cell: it fills it, sits at its end (`e-8`), is centered in it (`center`) or takes a part of it (`50%`). A list brings its pager along, a `for` loop makes a row of cells, a `vbox` or `hbox` stacks a few items without the rows and cells of a table.
 
